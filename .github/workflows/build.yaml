@@ -1,4 +1,4 @@
-name: Build LaTeX Document
+name: Build LaTeX Documents
 
 on:
   push:
@@ -15,14 +15,18 @@ jobs:
       - name: Set up Git repository
         uses: actions/checkout@v4
 
-      - name: Compile LaTeX document
+      - name: Compile LaTeX documents
         uses: xu-cheng/latex-action@v3
         with:
-          root_file: theory_ml/notes_cluster/exercises_cluster.tex
+          root_file: |
+            theory_ml/notes_cluster/exercises_cluster.tex
+            theory_ml/notes/exercises.tex
           work_in_root_file_dir: true
 
-      - name: Upload PDF to GitHub Releases
+      - name: Upload PDFs to GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
-          files: theory_ml/notes_cluster/exercises_cluster.pdf
+          files: |
+            theory_ml/notes_cluster/exercises_cluster.pdf
+            theory_ml/notes/exercises.pdf
           tag_name: latest
