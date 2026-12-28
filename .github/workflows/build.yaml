@@ -13,10 +13,10 @@ jobs:
       - name: Compile LaTeX document
         uses: xu-cheng/latex-action@v3
         with:
-          root_file: main.tex
+          root_file: theory_ml/notes_cluster/exercises_cluster.tex
 
       - name: Upload PDF to GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
-          files: main.pdf
+          files: theory_ml/notes_cluster/exercises_cluster.pdf
           tag_name: latest
