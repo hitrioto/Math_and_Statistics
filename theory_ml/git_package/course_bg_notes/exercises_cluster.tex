@@ -1,0 +1,294 @@
+% !TeX program = pdflatex
+% Build with pdfLaTeX, Biber, then pdfLaTeX twice.
+\title{Класификационни и клъстерни методи на машинно самообучение\\
+(записки към упражнения)}
+
+\author{}
+%\author{Илия Мардов\thanks{
+%		College of self-learning}
+%	\and
+%	DP\thanks{
+%		Sofia University
+%	}\thanks{This work was
+%		supported by self and non-self motivation.}
+%}
+
+\documentclass{article}
+\usepackage[pass]{geometry}
+\usepackage{booktabs,tcolorbox}
+\usepackage{amsmath}
+\usepackage{amsthm,needspace}
+\usepackage{graphicx}
+\graphicspath{ {./images/} }
+\usepackage{enumitem}
+
+\usepackage{iftex}
+\ifPDFTeX
+\usepackage{cmap}
+\usepackage[utf8]{inputenc}
+\usepackage[T2A,T1]{fontenc}
+\else
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\setsansfont{Arial}
+\setmonofont{Consolas}
+\fi
+\usepackage[main=bulgarian, english]{babel}
+\usepackage[autostyle=false,style=english]{csquotes}
+
+\ifPDFTeX
+\usepackage[backend=biber]{biblatex}
+\else
+% The editor bundles an older biblatex than the system Biber supports.
+\usepackage[backend=bibtex]{biblatex}
+\fi
+\addbibresource{References.bib}	
+\usepackage{hyperref}
+
+\usepackage{graphicx}
+%\usepackage{listings}
+
+\usepackage{amssymb}
+\newenvironment{AMS}{}{}
+\newenvironment{keywords}{}{}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\usepackage{pythonhighlight}
+\usepackage{listings} % add code from any programming language
+\usepackage{xcolor}
+
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.96,0.97,0.96}
+
+\lstdefinestyle{mystyle}{
+	backgroundcolor=\color{backcolour},   
+	commentstyle=\color{codegreen},
+	keywordstyle=\color{magenta},
+	numberstyle=\tiny\color{codegray},
+	stringstyle=\color{codepurple},
+	basicstyle=\ttfamily\footnotesize,
+	breakatwhitespace=false,         
+	breaklines=true,                 
+	captionpos=b,                    
+	keepspaces=true,                 
+	numbers=left,                    
+	numbersep=5pt,                  
+	showspaces=false,                
+	showstringspaces=false,
+	showtabs=false,                  
+	tabsize=2
+}
+
+\lstset{style=mystyle}
+
+
+
+
+% Linear regression picutre
+\usepackage{pgfplots}
+\pgfplotsset{width=7cm,compat=1.8}
+\usepackage{pgfplotstable}
+\pgfmathsetseed{1138} % set the random seed
+\pgfplotstableset{ % Define the equations for x and y
+	create on use/x/.style={create col/expr={42+2*\pgfplotstablerow}},
+	create on use/y/.style={create col/expr={(0.6*\thisrow{x}+130)+5*rand}}
+}
+% create a new table with 30 rows and columns x and y:
+\pgfplotstablenew[columns={x,y}]{30}\loadedtable
+
+
+% naive bayes tex
+\usepackage{amsmath} % For mathematical formulas
+\usepackage{tikz}    % For drawing the graph
+\usetikzlibrary{arrows.meta, positioning}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, trees}
+
+
+% Shared textbook environments. Only chapters opting into coursechapter use the new layout.
+\definecolor{courseink}{HTML}{18334B}
+\definecolor{coursesea}{HTML}{007974}
+\newtheoremstyle{courseplain}{7pt}{4pt}{\itshape}{}{\bfseries\color{courseink}}{.}{.55em}{}
+\newtheoremstyle{courseupright}{7pt}{4pt}{\normalfont}{}{\bfseries\color{courseink}}{.}{.55em}{}
+\theoremstyle{courseplain}
+\newtheorem{theorem}{Теорема}[section]
+\newtheorem{lemma}[theorem]{Лема}
+\newtheorem{proposition}[theorem]{Твърдение}
+\newtheorem{corollary}[theorem]{Следствие}
+\theoremstyle{courseupright}
+\newtheorem{definition}{Дефиниция}[section]
+\newtheorem{example}{Пример}[section]
+\newtheorem{remark}{Забележка}[section]
+\counterwithin{figure}{section}
+\counterwithin{table}{section}
+\numberwithin{equation}{section}
+\renewcommand{\theHfigure}{\theHsection.\arabic{figure}}
+\renewcommand{\theHtable}{\theHsection.\arabic{table}}
+\newcommand{\coursefigurename}{Фигура}
+\newcommand{\coursetablename}{Таблица}
+\newcommand{\coursecaption}[3]{%
+  \par\nobreak\begingroup\centering\normalfont\small\color{slate}%
+  \noindent\refstepcounter{#1}\label{#1:#2}%
+  {\sffamily\bfseries\color{sea}\csname course#1name\endcsname~\csname the#1\endcsname}\enspace #3\par\endgroup}
+\newcounter{exercise}[section]
+\renewcommand{\theexercise}{\thesection.\arabic{exercise}}
+\DeclareMathSizes{11}{11}{8}{6}
+\newif\ifinstructor
+\ifdefined\StudentEdition\instructorfalse\else\instructortrue\fi
+\newcommand{\lecturerproof}[1]{%
+  \ifinstructor
+    \par\Needspace{4\baselineskip}%
+    \begin{proof}[\textcolor{coursesea}{Доказателство}]#1\end{proof}%
+  \fi}
+\newcommand{\prooflink}[2]{%
+  \ifinstructor\par\nobreak{\small\color{slate}Доказателство в
+    \hyperref[sol:#1]{решението на задача~\ref*{ex:#1}#2}.\par}\fi}
+\newenvironment{exercise}[3]{%
+  \par\Needspace{4\baselineskip}\addvspace{7pt}\setlength{\parskip}{2pt}%
+  \refstepcounter{exercise}\label{ex:#1}%
+  {\bfseries\color{courseink}Задача \theexercise.\enspace #2\par}\nobreak
+  \def\exsource{#3}\itshape\ignorespaces
+}{\par\ifx\exsource\empty\else\nobreak{\normalfont\small\color{slate}\exsource\par}\fi}
+\newenvironment{solution}[2]{%
+  \par\Needspace{11\baselineskip}\addvspace{10pt}%
+  \phantomsection\label{sol:#1}%
+  \pushQED{\qed}{\bfseries\color{courseink}Решение на задача~\ref{ex:#1}.\enspace #2\par}\nobreak
+}{\ifvmode\nobreak\fi\popQED\par}
+\makeatletter
+\newenvironment{coursechapter}{%
+\clearpage
+\colorlet{ink}{courseink}\colorlet{sea}{coursesea}
+\definecolor{rust}{HTML}{AC4929}
+\definecolor{slate}{HTML}{466177}
+\definecolor{wash}{HTML}{EAF5F3}
+\definecolor{ruleblue}{HTML}{C2D6DF}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
+\setlength{\abovedisplayskip}{5pt}\setlength{\belowdisplayskip}{5pt}
+\renewcommand{\normalsize}{\fontsize{11}{13.5}\selectfont}%
+\renewcommand{\small}{\fontsize{9}{11}\selectfont}%
+\normalsize\color{ink}\raggedright\raggedbottom
+\clubpenalty=10000\widowpenalty=10000
+\renewcommand{\section}{\@startsection{section}{1}{0pt}{-12pt}{8pt}{\sffamily\bfseries\fontsize{17.28}{21}\selectfont\color{ink}}}%
+\renewcommand{\subsection}{\@startsection{subsection}{2}{0pt}{-14pt}{6pt}{\sffamily\bfseries\fontsize{14.4}{18}\selectfont\color{ink}}}%
+\renewcommand{\subsubsection}{\@startsection{subsubsection}{3}{0pt}{-12pt}{5pt}{\sffamily\bfseries\fontsize{12}{15}\selectfont\color{ink}}}%
+\renewcommand{\paragraph}{\@startsection{paragraph}{4}{0pt}{-8pt}{2pt}{\sffamily\bfseries\color{sea}}}%
+\newcommand{\sub}[1]{\paragraph*{##1}}%
+\newcommand{\tip}[2]{\begin{tcolorbox}[colback=wash,colframe=sea,boxrule=0pt,leftrule=2pt,arc=0pt,left=7pt,right=7pt,top=5pt,bottom=5pt]\textbf{\color{sea}##1}\enspace ##2\end{tcolorbox}}
+\newcommand{\src}[1]{\par\nobreak{\small\color{slate}##1\par}}
+\newcommand{\R}{\mathbb R}
+\newcommand{\ans}[1]{\textbf{\color{rust}##1}\enspace}
+\newcommand{\q}[1]{\par\hangindent=20pt\makebox[20pt][l]{\normalfont\bfseries ##1)}}
+}{\clearpage}
+\makeatother
+\hypersetup{bookmarksdepth=3}
+
+\begin{document}
+	\newpage
+	\date{}
+	\maketitle
+
+%	\begin{abstract}
+%		Упражнения за курса Математически основи на машинното самообучение.
+%	\end{abstract}
+	
+	{\setcounter{tocdepth}{2}\tableofcontents}
+		
+
+	\pdfbookmark[1]{Пътеводител за четене}{reading}
+	\section*{Пътеводител за четене}
+	\begingroup\fontsize{9}{11.5}\selectfont\color{courseink}
+	\noindent\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lll@{}}\toprule
+	\textbf{Тема} & \textbf{Основен текст} & \textbf{Допълнение}\\\midrule
+	1. Въведение & ISLP 1, 2.1 & ISLP 2.3 (Python)\\
+	2. Точност на моделите & ISLP 2.2 & ---\\
+	3. Логистична регресия & ISLP 4.1--4.3 & ESL 4.4.1\\
+	4. Генеративни модели & ISLP 4.4--4.5 & ---\\
+	5. Ресамплиране & ISLP 5.1--5.2 & ISLP 6.1\\
+	6. Дървета на решенията & ISLP 8.1 & ---\\
+	7. Ансамблови методи & ISLP 8.2 & ---\\
+	8. XGBoost, CatBoost, LightGBM & Материали за Olist & \cite{chen2016xgb,prok2018cat,ke2017lgb,lgbfeatures}\\
+	9. Метод на опорните вектори & ISLP 9.1--9.5 & ---\\
+	10. Клъстериране и K-means & ESL 14.1, 14.3.1--14.3.11 & ISLP 12.4.1\\
+	11. Йерархично клъстериране & ESL 14.3.12 & ISLP 12.4.2\\
+	12. Главни компоненти & ESL 14.5 & ISLP 12.2\\
+	13. EM алгоритъм & ESL 8.5 & ---\\\bottomrule
+	\end{tabular*}\par
+	\smallskip\noindent Числата след ISLP~\cite{james2023introduction} и ESL~\cite{hastie01statisticallearning} означават глави и раздели. При преведените и адаптирани задачи посочваме източника и оригиналния номер след условието или за цялата група.\par
+	\endgroup
+
+	\newgeometry{left=18mm,right=18mm,top=22mm,bottom=21mm}
+	\begin{coursechapter}
+	\pdfbookmark[1]{Основни означения}{notation}
+	\section*{Основни означения}
+	Във вектора $x_i$ първият индекс посочва наблюдението. В елемента $x_{ij}$ вторият индекс посочва признака. Например $x_{32}$ е стойността на втория признак за третото наблюдение.
+	\sub{Данни и прогнози}
+	{\renewcommand{\arraystretch}{1.32}
+	\begin{tabular}{@{}p{4.4cm}p{12.2cm}@{}}\toprule
+	$n,\ p$ & Брой наблюдения и брой признаци.\\
+	$X,\ Y$ & Случаен вектор от признаци и целева променлива.\\
+	$x_i\in\R^p,\ y_i$ & Вектор от признаци и отговор за наблюдение $i$.\\
+	$\mathbf X\in\R^{n\times p},\ \mathbf y\in\R^n$ & Матрица с редове $x_i^\top$ и вектор на числовите отговори. При свободен член можем да добавим колона от единици.\\
+	$\mathcal D,\ (x_0,y_0)$ & Обучаваща извадка и ново наблюдение.\\
+	$f(x),\ \hat f_{\mathcal D}(x)$ & Търсена функция и нейната оценка по $\mathcal D$.\\
+	$\theta,\ \hat\theta$ & Параметър и оценка на параметъра.\\
+	$\ell(\theta),\ L(y,\hat y)$ & Логаритъм на правдоподобието и функция на загубата.\\\bottomrule
+	\end{tabular}\par}
+	\sub{Вероятности и линейна алгебра}
+	{\renewcommand{\arraystretch}{1.32}
+	\begin{tabular}{@{}p{4.4cm}p{12.2cm}@{}}\toprule
+	$\pi_k,\ p_k(x)$ & Априорна вероятност за клас $k$ и условна вероятност $\Pr(Y=k\mid X=x)$.\\
+	$\mathbf 1\{A\}$ & Индикатор със стойност 1 при настъпване на $A$ и 0 иначе.\\
+	$\mathbb E,\ \operatorname{Var},\ \operatorname{Cov}$ & Математическо очакване, дисперсия и ковариация.\\
+	$\bar x,\ \mu,\ \Sigma$ & Извадкова средна, популационна средна и ковариационна матрица.\\
+	$x^\top z,\ \|x\|_2$ & Скаларно произведение и евклидова норма $\sqrt{x^\top x}$.\\
+	$I_p,\ \mathbf 1$ & Единична матрица от ред $p$ и вектор от единици.\\
+	$\log,\ \exp$ & Естествен логаритъм и експонента. При друга основа я изписваме изрично, например $\log_2$.\\\bottomrule
+	\end{tabular}\par}
+	\sub{Как се променя смисълът според метода?}
+	$K$ брои класове при класификация, съседи при KNN, клъстери при K-means и компоненти при смес от разпределения. При кръстосана проверка $k$ е броят на частите. При bootstrap $B$ е броят на повторенията.
+	\tip{Как да намерим формула?}{В тези записки \eqref{eq:logistic} е логистичната функция от тема 3. Същата формула е (4.2) в ISLP. В препратките към ISLP и ESL използваме номерата и страниците на съответната книга.}
+	\end{coursechapter}
+	\input{chapters_cluster/1_Intro_clustering.tex}
+	\input{chapters_cluster/2_Asessing_models_accuracy}
+	\input{chapters_cluster/3_Classification_methods}
+	\input{chapters_cluster/4_Generative_methods}
+	\input{chapters_cluster/5_Resampling}
+	\input{chapters_cluster/6_Trees}
+	\input{chapters_cluster/7_Assembled_methods}
+	\input{chapters_cluster/8_XGBoost_CatBoost_LightGBM}
+	\input{chapters_cluster/9_SVN}
+	\input{chapters_cluster/10_Clustering}
+	\input{chapters_cluster/11_Higherarchical_Clustering}
+	\input{chapters_cluster/12_PCA}
+	\input{chapters_cluster/13_EM_methods}
+	\restoregeometry
+ 
+	
+	\begingroup
+	\raggedright
+	\printbibliography[heading=bibintoc,title={Литература}]
+	\endgroup
+	
+%	\section*{About the author:}
+%	We would like a short biographical sketch,
+%	beyond just your affiliation to be placed
+%	after the bibliography.
+%	And below that, your full address.
+%	
+%	
+%	
+%	\subsection*{Primus Scriber}
+%	College of the Enlightenment,
+%	Philadelphia, Pennsylvania, 42345-6543$\pm\epsilon$.
+%	pscriber@cenet.edu
+%	
+%	\subsection*{Theco Author}~
+%	Department of Statistics,
+%	The Virtual University,
+%	New York, NY 13291-5555.
+%	also@aol.com
+	
+\end{document}

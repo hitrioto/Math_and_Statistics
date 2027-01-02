@@ -1,0 +1,480 @@
+% !TeX program = pdflatex
+% Tree-Based Methods. Reconstructed from the Lecture 5 study notes.
+% Compile twice with pdfLaTeX. Uses Latin Modern Sans throughout the text.
+\documentclass[11pt,a4paper]{article}
+\usepackage[left=54bp,textwidth=488bp,top=66bp,bottom=45bp,headheight=16bp,headsep=34bp,footskip=39bp]{geometry}
+\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}\usepackage{lmodern}
+\renewcommand{\familydefault}{\sfdefault}\input{glyphtounicode}\pdfgentounicode=1
+\usepackage{amsmath,amssymb,array,fancyhdr}
+\usepackage[table]{xcolor}
+\usepackage{hyperref}
+\definecolor{navy}{HTML}{1B3958}
+\definecolor{teal}{HTML}{008889}
+\definecolor{slate}{HTML}{62758A}
+\definecolor{rulegray}{HTML}{B7CDDD}
+\definecolor{tablehead}{HTML}{E6F1F5}
+\definecolor{tableline}{HTML}{C3D4DF}
+\definecolor{ink}{HTML}{161616}
+\hypersetup{colorlinks=true,urlcolor=teal,linkcolor=teal,
+  pdftitle={Tree-Based Methods | Statistical Learning – Study Notes 5}}
+\pagestyle{fancy}
+\fancyhf{}
+\newcommand{\running}[1]{{\fontsize{7bp}{9bp}\selectfont\color{slate}#1}}
+\fancyhead[L]{\running{STATISTICAL LEARNING / SUMMARY 05}}
+\fancyhead[R]{\running{KEY POINTS \textperiodcentered{} ASSUMPTIONS \textperiodcentered{} PITFALLS}}
+\fancyfoot[L]{\running{Study notes 5 \enspace|\enspace MFMLAI\_5.pdf}}
+\fancyfoot[R]{\running{\thepage\ / \pageref*{endnotes}}}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrule}{\hbox to\headwidth{\color{rulegray}\leaders\hrule height .65bp\hfill}\vskip 6bp}
+\newcommand{\bodyfont}{\fontsize{10.85bp}{15.255bp}\selectfont}
+\setlength{\parindent}{0pt}
+\setlength{\tabcolsep}{6bp}
+\setlength{\arrayrulewidth}{.45bp}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{\dimexpr#1bp-2\tabcolsep\relax}}
+\newenvironment{comparison}[1]{\par\begingroup\fontsize{10.2bp}{14.58bp}\selectfont
+  \arrayrulecolor{tableline}\renewcommand{\arraystretch}{1.32}\begin{tabular}{#1}\rowcolor{tablehead}}
+  {\end{tabular}\endgroup\par\vspace{3bp}}
+\newcommand{\thcell}[1]{\textcolor{navy}{\textbf{#1}}}
+\newcommand{\topic}[1]{\par\pdfbookmark[1]{#1}{topic\thetopic}\stepcounter{topic}%
+  {\color{navy}\fontsize{11.35bp}{16.2bp}\selectfont\bfseries #1\par}\nobreak\vspace{-2bp}}
+\newcounter{topic}
+\newcommand{\slides}[1]{{\fontsize{10.35bp}{14.78bp}\selectfont\itshape #1\par}}
+\newcommand{\point}[1]{\par\hangindent=15bp\makebox[15bp][r]{\textbullet{}\hspace{6bp}}#1\par\vspace{-2bp}}
+\newcommand{\formula}[1]{\par{\centering\fontsize{12bp}{16.6bp}\selectfont \(#1\)\par}\vspace{2bp}}
+\newcommand{\entry}[3]{\par\hangindent=18bp [#1]\enspace #2\newline\url{#3}\par}
+\newcommand{\newnotespage}{\newpage\bodyfont\setlength{\parskip}{9.5bp}}
+\begin{document}
+\color{ink}\raggedright\raggedbottom
+\bodyfont\setlength{\parskip}{9.5bp}
+{\color{teal}\fontsize{10bp}{13.5bp}\selectfont\bfseries STATISTICAL LEARNING / STUDY NOTES 5\par}
+{\color{navy}\fontsize{21bp}{32.4bp}\selectfont\bfseries Tree-Based Methods\par}
+\vspace{-5bp}
+{\color{slate}\fontsize{10bp}{13.5bp}\selectfont Key points, assumptions and pitfalls\quad | \quad Source: MFMLAI\_5.pdf\par}
+\vspace{5bp}{\color{teal}\hrule height 1.2bp}\vspace{5bp}
+A tree answers a sequence of questions about a new observation. Each answer narrows the group of training observations used to predict its outcome. \textbf{The order of the questions determines which interactions the tree can represent.}
+
+The main distinction among ensembles is what each new tree learns. A forest averages alternative fits, boosting corrects the current fit, and BART repeatedly revises the trees in a Bayesian model.
+
+Page references include the title slide. The lecture contains 90 pages.
+
+\topic{1. Decision trees and the meaning of a leaf}
+\slides{Pages 1–8 and 27–30. See [1].}
+The \textbf{root} contains all training observations. Each internal node tests a rule, each branch represents an answer, and each terminal node or \textbf{leaf} corresponds to a region \(R_j\). Every input reaches exactly one leaf, so a tree with J leaves predicts
+
+\formula{F(x)=\sum_{j=1}^J c_j\,I(x\in R_j).}
+With squared loss, \(c_j\) is the mean response in that leaf. For classification under equal misclassification costs, predict the most frequent class. Keep the class proportions if the decision depends on the estimated probability.
+
+\textbf{Hitters.} The response is the natural logarithm of salary measured in thousands of dollars. The tree first asks how long a player has been in the league. Only the more experienced players face a second question about hits in the previous season.
+
+\begin{comparison}{P{119}P{105}P{117}P{147}}
+\thcell{Years in MLB} &
+  \thcell{Hits} &
+  \thcell{Mean log salary} &
+  \thcell{Back-transformed} \\ \hline
+\textbf{Below 4.5} &
+  Any &
+  5.107 &
+  About \$165,000 \\ \hline
+\textbf{At least 4.5} &
+  Below 117.5 &
+  5.999 &
+  About \$403,000 \\ \hline
+\textbf{At least 4.5} &
+  At least 117.5 &
+  6.740 &
+  About \$846,000 \\ \hline
+\end{comparison}
+\point{\textbf{Interaction.} Increasing Hits from 100 to 130 changes the fitted salary for a six-year player. It has no effect on the prediction for a two-year player. A linear model with only main effects would assign the same slope to both players.}
+\point{\textbf{Scale.} Exponentiating the average log salary and multiplying by 1,000 gives the geometric mean in dollars. The arithmetic mean is larger unless all salaries in the leaf coincide.}
+\point{\textbf{Interpretation.} The jump at 4.5 years describes a fitted rule. It provides no evidence that crossing that threshold itself causes a pay increase.}
+
+\newnotespage
+\topic{2. Recursive binary splitting and the regression objective}
+\slides{Pages 8–12 and 32.}
+For a fixed region R, the constant c minimizing \(\sum_{i\text{ in }R}\)(\(y_i\) \(-\) c)\(^{2}\) is the sample mean \(\bar y_R\). Differentiating gives 2\(\sum_{i\text{ in }R}\)(c \(-\) \(y_i\)) = 0. Once the partition is known, the optimal leaf values therefore follow immediately. Finding the partition is the hard part.
+
+\formula{\mathrm{RSS}(T)=\sum_{j=1}^J\sum_{i\text{ in leaf }j}(y_i-\bar y_j)^2.}
+\textbf{CART} starts with one region. Within a node, try a predictor \(X_j\) and threshold s, sending \(X_j\) < s left and \(X_j\) \(\geq\) s right. Refit both child means and choose the largest decrease in residual sum of squares. Repeat within the resulting regions.
+
+\point{\textbf{Candidate thresholds.} With u distinct observed values, the u \(-\) 1 adjacent midpoints cover all distinct nonempty ordered splits. A predictor can reappear with a different threshold farther down the tree.}
+\point{\textbf{Geometry.} Each numeric split cuts across the entire current box. The leaves are axis-aligned boxes, but some rectangular partitions cannot be produced by this sequence of cuts.}
+\point{\textbf{Greedy search.} The algorithm compares immediate improvements. A weak first split can unlock excellent later splits. Joint optimization by mixed-integer methods can improve shallow trees at substantially greater computational cost.}
+A useful identity explains what the algorithm rewards. For a parent with \(n_L\) and \(n_R\) observations in its two children, expanding the squared deviations gives
+
+\formula{\Delta\mathrm{RSS}=\mathrm{RSS}_{\text{parent}}-\mathrm{RSS}_L-\mathrm{RSS}_R=[n_L n_R/(n_L+n_R)]\,(\bar y_L-\bar y_R)^2.}
+A large gap between the means helps, but its weight depends on both sample sizes. Two groups of 10 with means 4 and 8 reduce RSS by 80. Groups of 1 and 19 with the same means reduce it by only 15.2.
+
+\topic{3. Cost-complexity pruning}
+\slides{Pages 13–18.}
+Growing a large tree often reduces bias while making predictions sensitive to individual observations. A high minimum gain can stop useful branches too early. Grow a large tree \(T_0\) first, then compare its subtrees using
+
+\formula{C_\alpha(T)=\mathrm{RSS}(T)+\alpha\,|T|,\quad T\subseteq T_0,\quad\alpha\geq 0.}
+Here |T| counts \textbf{leaves}. At \(\alpha\) = 0 the full tree minimizes training RSS. As \(\alpha\) increases, each extra leaf must justify its cost. Weakest-link pruning collapses the branch with the smallest increase in RSS per leaf removed, producing a nested sequence.
+
+\textbf{Example.} Replacing four leaves by one increases RSS by 12 and saves three penalties. The change in the objective is 12 \(-\) 3\(\alpha\). The two options tie at \(\alpha\) = 4, and above 4 the smaller subtree wins this comparison.
+
+
+\newnotespage
+\textbf{Selecting \(\alpha\).} In each cross-validation fold, grow and prune a fresh tree using only that fold’s training rows. Score the corresponding subtrees on the held-out rows. Average validation MSE at each \(\alpha\), then apply the selected \(\alpha\) to the pruning path from all training data.
+
+In \textbf{Hitters}, 132 training observations and nine candidate predictors were used with six-fold CV. CV selected three leaves. The lowest observed error on the 131 test cases happened at ten leaves. Switching to ten after seeing this curve would turn the test set into another validation set.
+
+\topic{4. Classification trees and node purity}
+\slides{Pages 19–26.}
+Let \(p_k\) be the fraction of a node’s observations in class k. Under zero-one loss the best constant label is the most common class. Several partitions can give exactly the same label accuracy while producing quite different probability estimates.
+
+\begin{comparison}{P{105}P{154}P{229}}
+\thcell{Measure} &
+  \thcell{Definition} &
+  \thcell{What it detects} \\ \hline
+\textbf{Classification error} &
+  1 \(-\) \(\max_k\) \(p_k\) &
+  Fraction outside the largest class. \\ \hline
+\textbf{Gini impurity} &
+  \(\sum_k\) \(p_k\)(1 \(-\) \(p_k\)) &
+  Probability that two independent draws from these proportions disagree. \\ \hline
+\textbf{Entropy} &
+  \(- \sum_k\) \(p_k\) log \(p_k\) &
+  Average surprise under the class proportions. Set 0 log 0 = 0. \\ \hline
+\end{comparison}
+Both Gini and entropy vanish in a pure node and reach their maximum at equal proportions. For two classes, Gini is 2p(1 \(-\) p). It falls from 0.50 at p = 0.5 to 0.18 at p = 0.9. With natural logs, entropy falls from 0.693 to 0.325.
+
+\textbf{Weight the children by size.} For any impurity I, maximize the reduction
+
+\formula{\Delta I=I(\text{parent})-(n_L/n)\,I(L)-(n_R/n)\,I(R).}
+The lecture starts with 400 cases in each class. Each pair below gives the two class counts in one child. Both candidate splits misclassify 200 of 800 cases.
+
+\begin{comparison}{P{62}P{110}P{110}P{74}P{132}}
+\thcell{Split} &
+  \thcell{Left child} &
+  \thcell{Right child} &
+  \thcell{Error} &
+  \thcell{Weighted Gini} \\ \hline
+\textbf{A} &
+  (300, 100) &
+  (100, 300) &
+  0.25 &
+  0.375 \\ \hline
+\textbf{B} &
+  (200, 400) &
+  (200, 0) &
+  0.25 &
+  0.333 \\ \hline
+\end{comparison}
+For B, the left child has Gini 4/9 and the right child is pure. The weighted value is (600/800)(4/9) = 1/3. Gini favors B, even though classification error cannot distinguish the two splits.
+
+\textbf{Heart.} The RestECG split produces two leaves predicting Yes, with 7/11 and 9/9 positive cases. The number of mistakes remains four. The estimated probabilities differ, and nine successes are still too few to establish certainty.
+
+\textbf{Practical choice.} Grow with Gini or entropy. Choose the pruned tree by validation error if labels are the goal, or by a probability score if the estimates themselves matter.
+
+
+\newnotespage
+\topic{5. When a single tree is a useful model}
+\slides{Pages 23–32.}
+\textbf{Working assumption.} A small number of successive decisions should separate groups with meaningfully different responses. There is no requirement that the response vary linearly or that predictors have a Gaussian distribution.
+
+\point{\textbf{Shape.} A diagonal linear boundary requires a staircase of axis-aligned splits. A linear model can describe it with one equation. Conversely, a tree can represent a threshold that matters only within a particular subgroup with just two splits.}
+\point{\textbf{Ordering.} Strictly monotone transformations preserve the available training partitions for exact numeric splits, possibly exchanging left and right. Midpoints on a transformed scale can still route a new value differently between adjacent training values.}
+\point{\textbf{Extrapolation.} Beyond the largest observed value of one predictor, holding the others fixed, every threshold test on that predictor has the same answer. Averaging or summing constant-leaf trees cannot extend a rising trend indefinitely.}
+\point{\textbf{Instability.} If two root splits are nearly tied, removing a few observations can reverse their order. All subsequent splits then face different data. This explains why two convincing trees can tell different stories.}
+\textbf{Categorical predictors.} With native subset splits, a rule sends a subset of levels left and its complement right. In Heart, Thal:a isolates the normal test result. ChestPain:bc groups two pain categories. Cross-validation selected a six-leaf tree.
+
+For q levels there are \(2^q\) \(-\) 2 nonempty proper subsets. Exchanging the children duplicates each split, giving \(2^{q-1}\) \(-\) 1 distinct possibilities. For squared-error regression and standard binary classification splits, ordering levels by mean response reduces the search to q \(-\) 1 cuts. Arbitrary integer codes impose an unrelated order.
+
+\textbf{Missing values.} CART can use a surrogate split on another predictor that best reproduces the primary routing. Some algorithms learn which child should receive missing values. A missing category can also be represented explicitly when its absence is informative.
+
+Conditional inference trees use statistical tests to reduce the preference for variables offering many possible cutpoints. C4.5 is another family of decision trees. Check the actual implementation before assuming support for categories or missing values.
+
+\topic{6. Bagging and the role of averaging}
+\slides{Pages 33–37.}
+Draw B bootstrap samples of size n with replacement from the training set. Fit a deep, usually unpruned tree to each sample. For regression, average the predictions at x.
+
+\formula{F_{\text{bag}}(x)=(1/B)\sum_{b=1}^B T_b(x).}
+Deep trees can capture complicated patterns, but their fitted values fluctuate across samples. Averaging reduces the part of this variation that the trees do not share. A stable estimator, such as well-determined least squares, usually gains less.
+
+
+\newnotespage
+For classification, vote over predicted labels or average estimated class probabilities and then apply a threshold. \textbf{These rules can disagree.} With positive probabilities 0.51, 0.51 and 0.01, two trees vote Yes, but their average is only 0.343.
+
+\topic{7. Out-of-bag error}
+\slides{Pages 37–39.}
+A given row escapes one bootstrap draw with probability 1 \(-\) 1/n. It escapes all n independent draws with probability
+
+\formula{P(i\text{ is out of bag})=(1-1/n)^n\to e^{-1}\approx 0.368.}
+Thus a bootstrap sample contains about 63.2\% of the original rows at least once. With 500 trees, about 184 trees omit a given row. The eligible trees differ from row to row.
+
+\point{\textbf{Predict first.} For row i, combine predictions from only the trees that omitted i. Then compare that single aggregate prediction with \(y_i\). Averaging the losses of individual trees measures a different predictor.}
+\point{\textbf{Evaluate second.} Average squared errors or classification mistakes over rows. This reuses the fitted trees and resembles leave-one-out evaluation for large B. OOB and independent test errors can still differ substantially, as in Heart.}
+\point{\textbf{Assumption.} Rows must be suitable resampling units. A patient’s other visits may remain in a bootstrap sample even when one visit is omitted. Use grouped or time-ordered validation when deployment requires it. Repeated tuning on OOB scores also calls for a separate final evaluation.}
+\topic{8. Random forests and the limit of averaging}
+\slides{Pages 43–47.}
+A random forest draws a \textbf{fresh subset of m predictors at every split}. With m = p, this recovers bagging under the same sampling scheme. A dominant predictor is unavailable with probability 1 \(-\) m/p, giving other predictors a chance to define the upper branches.
+
+Suppose tree predictions at a fixed x have common variance \(\sigma^2\) and pairwise correlation \(\rho\). The variance of their mean contains B variance terms and B(B \(-\) 1) covariance terms, all divided by \(B^2\).
+
+\formula{\operatorname{Var}(\text{average tree prediction})=\rho\sigma^2+(1-\rho)\sigma^2/B.}
+\textbf{What remains after averaging?} If \(\rho\) = 0.30 and B = 100, the variance is 0.307\(\sigma^2\). Increasing B to 1,000 reduces it to 0.3007\(\sigma^2\). Reducing correlation can matter far more than growing another 900 trees.
+
+\point{Smaller m can reduce correlation but also weaken individual trees. Starting values include \(\sqrt p\) for classification and p/3 for regression, with minimum leaf sizes of one and five respectively. Tune these choices against validation or OOB performance.}
+\point{Increase B until predictions and error stabilize. Extra Trees randomize candidate thresholds as well, often using the full sample. The extra randomness can lower variance at the cost of bias.}
+
+\newnotespage
+\topic{9. Boosting learns a sum of corrections}
+\slides{Pages 47–53.}
+In squared-error boosting, start with a constant prediction \(F_0\) and residuals \(r_i\) = \(y_i\) \(-\) \(F_0\). The introductory algorithm sets \(F_0\) = 0. Starting at the sample mean gives the best constant for squared loss. At round b, fit a small regression tree \(T_b\) to the current residuals.
+
+\formula{F_b(x)=F_{b-1}(x)+\eta\,T_b(x),\qquad r_i\leftarrow r_i-\eta\,T_b(x_i).}
+If a case has response 12 and current prediction 8, its residual is 4. Suppose the mean residual in its new leaf is 3. With \(\eta\) = 0.1, the prediction rises to 8.3 and the next residual is 3.7. Every case in that leaf gets the same increment, even when its own residual differs.
+
+\textbf{Forward stagewise fitting.} Earlier trees stay fixed. Each round changes the response seen by the next tree. The basic procedure needs no bootstrap sample. Stochastic variants can subsample rows or features.
+
+\begin{comparison}{P{105}P{154}P{229}}
+\thcell{Parameter} &
+  \thcell{Role} &
+  \thcell{Consequence for validation} \\ \hline
+\textbf{Rounds B} &
+  Each round adds a new term. &
+  A long run can fit noise. Select B by CV or early stopping. \\ \hline
+\textbf{Learning rate \(\eta\)} &
+  Scales each correction. The lecture first calls it \(\lambda\). &
+  Smaller steps usually require more rounds. Compare rates with suitable training budgets. \\ \hline
+\textbf{Tree size} &
+  Limits the complexity of each correction. &
+  Tune depth or leaf count to the interactions the data support. \\ \hline
+\end{comparison}
+\textbf{Splits and depth.} A binary tree with d splits has d + 1 leaves. Depth counts tests along the longest path. A depth-two tree may have three splits in total, but a prediction uses at most two tests. The distinct variables along a path limit the interaction order of that term.
+
+\textbf{Connection to additive models.} A stump has one split and depends on just one feature. Grouping all stumps by feature yields
+
+\formula{F(x)=F_0+f_1(x_1)+\cdots+f_p(x_p).}
+Each function can be nonlinear, yet the effect of one predictor is the same at every value of the others on the score scale. An explainable boosting machine cycles through features, fits small updates and can include selected pairwise interactions.
+
+\textbf{Read the gene-expression examples carefully.} The forest example uses 349 patients, 15 classes and the 500 genes with highest training variance out of 4,718. Its error stabilizes after a few hundred trees. The boosting example compares cancer with normal tissue, a binary task. Its error rates cannot be directly compared with the 15-class results.
+
+Within the binary task, stumps slightly outperform depth-two trees at \(\eta\) = 0.01. With a reported standard error around 0.02, the small differences offer little evidence for a reliable ranking.
+
+
+\newnotespage
+\topic{10. Bayesian additive regression trees (BART)}
+\slides{Pages 54–64. See [2].}
+BART maintains K trees throughout training. Each iteration revisits the existing trees. For the Gaussian regression model,
+
+\formula{Y=\sum_{k=1}^K g_k(X)+\varepsilon,\qquad\varepsilon\sim N(0,\sigma^2).}
+Initialize each tree as a single leaf predicting \(\bar y\)/K, so the sum predicts \(\bar y\). To update tree k, subtract the contributions of all the other trees, using their most recent values.
+
+\formula{r_{ik}=y_i-\sum_{j\ne k} g_j(x_i).}
+This \textbf{partial residual} includes the signal currently assigned to tree k. If y = 10 and three trees contribute 2, 3 and 4, the ordinary residual is 1. The target for revising the second tree is 10 \(-\) 2 \(-\) 4 = 4. Its existing contribution of 3 has been added back.
+
+\point{\textbf{Update.} A Markov chain Monte Carlo procedure proposes local changes such as growing or pruning a branch and updates leaf values. The conditional posterior balances agreement with partial residuals against the prior. Some moves can worsen training fit.}
+\point{\textbf{Structure prior.} At depth \(\ell\), the prior split probability is \(a(1+\ell)^{-\beta}\). With a = 0.95 and \(\beta\) = 2, this drops from 0.95 at the root to about 0.106 at depth two.}
+\point{\textbf{Shrinkage.} Normal priors pull individual leaf contributions toward zero. A scaled inverse chi-squared prior governs the noise variance. Together these choices favor many small contributions.}
+After each sweep, sum the K trees to obtain \(F_b\)(x). Discard L initial burn-in sweeps and average the retained sums.
+
+\formula{F(x)=[1/(B-L)]\sum_{b=L+1}^B F_b(x).}
+For K = 200, B = 1,000 and L = 100, this averages 900 fitted functions. Successive draws can be correlated. Check mixing before treating their empirical quantiles as reliable posterior summaries.
+
+\textbf{Uncertainty.} Quantiles of \(F_b\)(x) describe uncertainty in the conditional mean. For a future observation, add a fresh noise draw using each retained variance before taking quantiles. The Heart example uses a classification variant. Its error stabilizes after burn-in while prolonged boosting starts to overfit.
+
+\begin{comparison}{P{105}P{154}P{229}}
+\thcell{Method} &
+  \thcell{What varies} &
+  \thcell{What more iterations do} \\ \hline
+\textbf{Bagging / forest} &
+  Bootstrap samples and, in forests, split candidates. &
+  Stabilize an average. \\ \hline
+\textbf{Boosting} &
+  The correction fitted to the current errors. &
+  Expand the fitted function. \\ \hline
+\textbf{BART} &
+  The current state of a fixed set of K trees. &
+  Refine a posterior average after convergence. \\ \hline
+\end{comparison}
+
+\newnotespage
+\topic{11. From AdaBoost to gradient boosting}
+\slides{Pages 65–72.}
+\textbf{AdaBoost} uses labels and weak classifiers taking values \(-\)1 or +1. It increases the relative weights of misclassified observations. With weighted error \(e_b\), a more accurate classifier gets a larger vote.
+
+\formula{\alpha_b=\log[(1-e_b)/e_b],\qquad \mathrm{class}(x)=\operatorname{sign}[\sum_b\alpha_b G_b(x)].}
+At \(e_b\) = 0.5 the vote is zero. This voting rule corresponds to stagewise fitting with exponential loss exp(\(-\)yF), up to a common score scaling. A confidently wrong example has a large negative margin yF and can dominate the fit when labels are noisy.
+
+\textbf{Gradient boosting} generalizes the correction step. The loss determines the desired change in each fitted score. A tree learns where similar changes are needed so that the update extends to new observations.
+
+\point{\textbf{Initialize} with the constant \(F_0\) minimizing \(\sum_i\) L(\(y_i\), c) over c.}
+\point{\textbf{Differentiate} with respect to the current score. The pseudo-residual is \(r_i\) = \(-\partial\)L(\(y_i\), \(F_i\))/\(\partial F_i\), evaluated at \(F_i\) = \(F_{b-1}\)(\(x_i\)).}
+\point{\textbf{Partition} by fitting a least-squares regression tree to the pseudo-residuals. Within each new leaf R, choose the correction that minimizes the original loss.}
+\formula{c_R=\arg\min_c\sum_{i\text{ in }R}L(y_i,F_i+c).}
+\point{\textbf{Update} each score by \(\eta\) \(c_R\) in its leaf. Repeat until the selected stopping round.}
+Let \(e_i\) = \(y_i\) \(-\) \(F_i\). The distinction between the tree’s training target and its final leaf value is easiest to see by changing the loss.
+
+\begin{comparison}{P{110}P{112}P{112}P{154}}
+\thcell{Loss} &
+  \thcell{Negative gradient} &
+  \thcell{Best constant \(F_0\)} &
+  \thcell{Leaf correction} \\ \hline
+\textbf{Half squared error} &
+  \(e_i\) &
+  Mean of y &
+  Mean of \(e_i\) \\ \hline
+\textbf{Absolute error} &
+  sign(\(e_i\)) &
+  Median of y &
+  Median of \(e_i\) \\ \hline
+\textbf{Huber} &
+  \(e_i\) clipped to \(\pm \delta\) &
+  Huber location &
+  Minimize Huber loss on residuals \\ \hline
+\textbf{Binary log loss} &
+  \(y_i\) \(-\) \(p_i\) &
+  Log odds of \(\bar y\) &
+  Newton step below \\ \hline
+\end{comparison}
+At F = 7, responses 10 and 100 give residuals 3 and 93. Absolute loss gives both the same direction, +1. Huber loss preserves small residuals while limiting extreme ones. At a zero residual, zero is a valid subgradient for absolute loss.
+
+\textbf{Binary classification.} With y in \{0, 1\}, add trees on the log-odds scale F. Then p = 1/(1 + exp(\(-\)F)). For y = 1, a prediction of 0.9 gives a gradient correction of 0.1, while 0.2 gives 0.8. One Newton step from zero within a leaf gives
+
+\formula{c_R\approx\sum_{i\text{ in }R}(y_i-p_i)/[\sum_{i\text{ in }R}p_i(1-p_i)].}
+The denominator measures curvature. Near-extreme probabilities can make it small, which helps explain the value of regularization.
+
+
+\newnotespage
+\topic{12. XGBoost and regularized split gain}
+\slides{Pages 73–77. See [3].}
+XGBoost adds a complexity penalty for each tree. Write T for the number of leaves of the new tree and \(w_j\) for its leaf values. From here on, \textbf{\(\lambda\) denotes L2 regularization} and \(\eta\) denotes the learning rate.
+
+\formula{\text{Objective}=\sum_i L(y_i,F_i)+\sum_b\Omega(\mathrm{tree}_b),\quad\Omega=\gamma T+(\lambda/2)\sum_j w_j^2.}
+The penalty \(\gamma\) charges for an extra leaf. The quadratic term shrinks leaf predictions. An optional L1 term \(\alpha \sum_j\) |\(w_j\)| can set small contributions to zero. The derivation below takes \(\alpha\) = 0.
+
+At the current fit, let \(g_i\) and \(h_i\) be the first and second derivatives of loss with respect to the score. Adding w to a case changes its loss by approximately \(g_i\) w + \(h_i\) \(w^2\)/2. For all cases in one leaf, define G = \(\sum\) \(g_i\) and H = \(\sum\) \(h_i\). The leaf’s contribution to the approximate objective is
+
+\formula{Q(w)=Gw+\tfrac12(H+\lambda)w^2+\gamma.}
+Set the derivative G + (H + \(\lambda\))w to zero. For positive H + \(\lambda\), the minimizing weight and corresponding objective are
+
+\formula{w^*=-G/(H+\lambda),\qquad Q(w^*)=\gamma-G^2/[2(H+\lambda)].}
+\textbf{Why split?} Replacing one parent by two children adds one leaf. Subtract the optimized child objectives from the parent objective. With S(G,H) = \(G^2\)/(H + \(\lambda\)), the improvement is
+
+\formula{\text{Gain}=\tfrac12[S(G_L,H_L)+S(G_R,H_R)-S(G_L+G_R,H_L+H_R)]-\gamma.}
+A nonpositive gain gives no improvement under this approximation. Large child gradients can cancel in the parent when the two groups need corrections in opposite directions.
+
+\textbf{Squared-loss check.} For half squared error, \(g_i\) = \(F_i\) \(-\) \(y_i\) and \(h_i\) = 1. A leaf with four observations and residuals summing to 12 has unpenalized weight 3. With \(\lambda\) = 2 its weight falls to 12/(4 + 2) = 2. At \(\eta\) = 0.1 this adds 0.2 to each fitted value.
+
+\point{\textbf{Child size.} A minimum child weight constrains the sum of Hessians. It equals a count for this squared loss. Under logistic loss each observation contributes \(p_i\)(1 \(-\) \(p_i\)), at most 0.25.}
+\point{\textbf{Split search.} Exact search scans cutpoints. Approximate search can use Hessian-weighted quantiles. Histograms reduce the number of candidates. Sparse inputs and missing values follow a learned default direction at each split.}
+\point{\textbf{Tuning.} Control depth, child weight, penalties and row or column sampling. Choose \(\eta\) and the number of rounds together. Stop after a specified stretch without validation improvement and retain the best validation round.}
+
+\newnotespage
+\topic{13. LightGBM and CatBoost}
+\slides{Pages 78–82. See [4–5].}
+\textbf{LightGBM} bins numeric values and accumulates gradient and Hessian sums in each bin. It scans boundaries between bins. Once the smaller child’s histogram is available, subtracting it from the parent histogram gives the other child’s histogram.
+
+Leaf-wise growth selects the available leaf with the largest gain. A single branch may grow deep while others remain shallow. On small samples, limit the number of leaves and require adequate data in each leaf.
+
+\point{\textbf{Gradient-based one-side sampling (GOSS).} Keep the fraction a with largest absolute gradients. Sample another fraction b of the full data from the remainder. Weight sampled small-gradient cases by (1 \(-\) a)/b. For a = 0.2 and b = 0.1, each represents eight cases.}
+\point{\textbf{Exclusive feature bundling (EFB).} Sparse columns rarely active together can share a column using distinct bin ranges. A greedy grouping reduces the number of features scanned.}
+\point{\textbf{Categories.} Ordering levels by their aggregate gradient-to-Hessian ratios lets the algorithm search cuts along this ordering.}
+\textbf{CatBoost} addresses leakage from categorical predictors. A smoothed target statistic for category v combines a prior mean \(\mu\) of weight a with outcomes from eligible rows of that category.
+
+\formula{z(v)=[\sum_{i\text{ in }v} y_i+a\mu]/[n_v+a].}
+If a category occurs once, the unsmoothed full-sample mean reveals that row’s label exactly. Smoothing alone still lets the label influence its own feature. \textbf{Ordered target statistics} use only preceding observations in a random permutation. The first occurrence receives the prior. Several permutations reduce noise, and test rows can use all training rows.
+
+\textbf{Ordered boosting} addresses a second problem. A model fitted on a row can give it an unusually small residual. Estimating its residual with a model trained on earlier rows reduces this prediction shift. The extra computation is distinct from the cost of encoding categories.
+
+\begin{comparison}{P{105}P{154}P{229}}
+\thcell{Method} &
+  \thcell{Typical growth pattern} &
+  \thcell{Practical implication} \\ \hline
+\textbf{XGBoost} &
+  Depth-wise growth with regularized gain. &
+  Control depth and the minimum Hessian sum. Missing values follow a learned route. \\ \hline
+\textbf{LightGBM} &
+  Split the leaf with greatest gain. &
+  Efficient on large data. Limit leaves to control deep branches. \\ \hline
+\textbf{CatBoost} &
+  One common split at each level of a symmetric tree. &
+  Depth d gives \(2^d\) leaf positions. The d test results index the leaf directly. \\ \hline
+\end{comparison}
+All three support regularization, subsampling, early stopping and monotonic constraints. Their relative accuracy depends on the data. Use the same validation splits, metric and comparable tuning budgets.
+
+
+\newnotespage
+\fontsize{10.65bp}{15.12bp}\selectfont\setlength{\parskip}{7.3bp}
+\topic{14. Model selection and probability calibration}
+\slides{Pages 83–86.}
+For tabular data, start with a simple baseline and a forest or boosted trees. The lecture discusses competitive results for pretrained transformers such as TabPFN on smaller datasets. Benchmark rankings depend on sample size, tuning and training time.
+
+For boosting, try \(\eta\) = 0.05 or 0.1 with early stopping, then validate tree size and sampling fractions. \textbf{Fit response-based encodings within each training fold.} Exclude a training row’s own label when constructing its feature. Reserve the test set for final evaluation.
+
+A calibrated estimate of 0.8 means that roughly 80\% of comparable predictions near 0.8 are positive. Group held-out predictions by score and plot the event rate against the mean prediction. Points below the diagonal indicate overprediction in that range.
+
+\formula{\text{Brier score}=(1/n)\sum_i(y_i-p_i)^2.}
+Brier score and log loss assess probability quality. Ranking alone cannot diagnose calibration. Forest averaging may pull extreme predictions inward. Deep boosting runs can become overconfident even under log loss.
+
+\textbf{Platt scaling} fits a sigmoid to model scores and can work with limited calibration data. \textbf{Isotonic regression} fits a flexible nondecreasing function and needs more data. Train either on held-out, out-of-fold or suitable OOB scores. Evaluate the calibrated model on fresh data.
+
+\topic{15. Importance, attribution and response curves}
+\slides{Pages 40–42 and 87–88. See [6–7].}
+\point{\textbf{Impurity importance} sums the reductions in RSS or weighted Gini credited to a feature and averages across trees. Thal, Ca and ChestPain lead in Heart. Many possible cutpoints give a variable more chances to win by chance.}
+\point{\textbf{Permutation importance} measures the increase in held-out loss after shuffling a feature. For the lecture’s forest version, shuffle within each tree’s OOB rows and average loss increases. Correlated substitutes can mask importance. Conditional permutations shuffle within similar groups to limit unrealistic combinations.}
+\point{\textbf{SHAP} decomposes one prediction as F(\(x_i\)) = \(\phi_0\) + \(\sum_j\) \(\phi_{ij}\). The baseline depends on the reference distribution. Check the scale before interpreting a contribution. A change of 0.5 in raw log odds is different from a 0.5 increase in probability.}
+Partial dependence sets feature j to z for every row and averages the resulting predictions. \textbf{ICE} retains the individual curves.
+
+\formula{\mathrm{PD}_j(z)=(1/n)\sum_i F(z,x_{i,-j}).}
+In Hitters, the average Hits curve hides a flat curve for less experienced players and a jump for experienced players. Nonparallel ICE curves reveal the interaction. With correlated features, both plots can query implausible combinations. \textbf{ALE} accumulates local differences within observed ranges, reducing this problem.
+
+These describe the fitted model. Causal interpretation requires a suitable design and assumptions. Honest causal forests separate the observations used to choose splits from those used to estimate treatment effects.
+
+
+\newnotespage
+\topic{16. Uncertainty about a mean and a future observation}
+\slides{Pages 59–63 and 89–90. See [8–9].}
+A precise estimate of the average salary for a group of players can coexist with wide variation in individual salaries. \textbf{First identify the quantity the interval should cover.}
+
+\begin{comparison}{P{105}P{154}P{229}}
+\thcell{Target} &
+  \thcell{Method} &
+  \thcell{What varies} \\ \hline
+\textbf{Conditional mean f(x)} &
+  BART posterior draws or a forest infinitesimal jackknife &
+  Uncertainty about the fitted mean. Bayesian credible and frequentist confidence intervals have different interpretations. \\ \hline
+\textbf{A new response Y} &
+  Posterior predictive draws or conditional response quantiles &
+  Includes variation among outcomes at the same x. \\ \hline
+\end{comparison}
+\textbf{Quantile regression forests} retain the training responses in each leaf. Trees give weight to observations that share a leaf with x. The resulting weighted response distribution yields estimated conditional quantiles.
+
+\textbf{Quantile boosting} targets a chosen quantile \(\tau\) through pinball loss. For residual u = y \(-\) q, the loss is \(\tau\)u if u \(\geq\) 0 and (\(\tau\) \(-\) 1)u otherwise. At \(\tau\) = 0.95, underprediction costs 19 times as much per unit as overprediction. This asymmetry moves the fitted value toward the upper tail.
+
+Models for the 0.05 and 0.95 quantiles give a nominal 90\% interval. Separately estimated curves can cross, and the central interval may miss its intended coverage. Check both ordering and observed coverage.
+
+\topic{17. Split conformal prediction}
+\slides{Page 90. See [9].}
+Fit the model on the training portion and freeze it. On m separate calibration rows, compute absolute errors \(s_i\) = |\(y_i\) \(-\) F(\(x_i\))|. Sort them from smallest to largest and select the finite-sample rank
+
+\formula{k=\lceil(m+1)(1-\alpha)\rceil,\qquad q=s_{(k)}.}
+The prediction interval for a new observation is [F(x) \(-\) q, F(x) + q]. If k exceeds m, the usual conservative convention sets q to infinity. Very small calibration samples can therefore be insufficient for the requested coverage.
+
+\textbf{Worked example.} With 99 calibration rows and a 90\% target, k = 90. If the 90th smallest absolute error is 4.2 and the new prediction is 31, the interval is [26.8, 35.2]. Its width is 8.4 everywhere.
+
+\textbf{Why the rank works.} Under exchangeability, the new score’s rank among the m + 1 scores is uniform when there are no ties. Rounding up gives coverage at least 1 \(-\) \(\alpha\), with ties handled conservatively. This is a marginal guarantee. A particular subgroup can still have lower coverage.
+
+\textbf{Conformalized quantile regression} starts with lower and upper estimates L(x) and U(x). Calibrate the scores max\{L(\(x_i\)) \(-\) \(y_i\), \(y_i\) \(-\) U(\(x_i\))\} by the same rank rule. The adjusted interval [L(x) \(-\) q, U(x) + q] retains varying widths and provides marginal coverage under exchangeability.
+
+
+\newnotespage
+\topic{Linked references}
+The primary source is MFMLAI\_5.pdf, pages 1–90. The links below provide further reading on the methods discussed in the lecture.
+
+\begingroup\fontsize{9.1bp}{13.1bp}\selectfont\urlstyle{same}\setlength{\parskip}{12.5bp}
+\entry{1}{James, Witten, Hastie and Tibshirani. An Introduction to Statistical Learning, Chapter 8.}{https://www.statlearning.com/}
+\entry{2}{Chipman, George and McCulloch. BART: Bayesian Additive Regression Trees.}{https://arxiv.org/abs/0806.3286}
+\entry{3}{Chen and Guestrin. XGBoost: A Scalable Tree Boosting System.}{https://arxiv.org/abs/1603.02754}
+\entry{4}{Ke et al. LightGBM: A Highly Efficient Gradient Boosting Decision Tree.}{https://papers.nips.cc/paper/6907-lightgbm-a-highly-efficient-gradient-boosting-decision-tree}
+\entry{5}{Prokhorenkova et al. CatBoost: Unbiased Boosting with Categorical Features.}{https://arxiv.org/abs/1706.09516}
+\entry{6}{Lundberg and Lee. A Unified Approach to Interpreting Model Predictions.}{https://arxiv.org/abs/1705.07874}
+\entry{7}{Lundberg, Erion and Lee. Consistent Feature Attribution for Tree Ensembles.}{https://arxiv.org/abs/1706.06060}
+\entry{8}{Meinshausen. Quantile Regression Forests.}{https://jmlr.org/papers/v7/meinshausen06a.html}
+\entry{9}{Romano, Patterson and Candès. Conformalized Quantile Regression.}{https://arxiv.org/abs/1905.03222}
+\endgroup
+\label{endnotes}
+\end{document}
+

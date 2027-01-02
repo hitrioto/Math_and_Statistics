@@ -1,0 +1,485 @@
+% !TeX program = pdflatex
+% Reconstructed from MFMLAI_3_summary.pdf. No external files required.
+% Compile twice with pdfLaTeX. Uses Latin Modern Sans throughout the text.
+\documentclass[11pt,a4paper]{article}
+\usepackage[left=54bp,textwidth=488bp,top=66bp,bottom=45bp,headheight=16bp,headsep=34bp,footskip=39bp]{geometry}
+\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}\usepackage{lmodern}
+\renewcommand{\familydefault}{\sfdefault}\input{glyphtounicode}\pdfgentounicode=1
+\usepackage{amsmath,amssymb,array,enumitem,fancyhdr}\usepackage[table]{xcolor}
+\usepackage{hyperref}
+\definecolor{navy}{HTML}{1B3958}
+\definecolor{teal}{HTML}{008889}
+\definecolor{slate}{HTML}{62758A}
+\definecolor{rulegray}{HTML}{B7CDDD}
+\hypersetup{colorlinks=true,urlcolor=teal,linkcolor=teal,
+  pdftitle={Resampling, Model Selection and Regularization},
+  pdfauthor={Study summary prepared with Codex}}
+\pagestyle{fancy}
+\fancyhf{}
+\newcommand{\running}[1]{{\fontsize{7bp}{9bp}\selectfont\color{slate}#1}}
+\fancyhead[L]{\running{STATISTICAL LEARNING / SUMMARY 03}}
+\fancyhead[R]{\running{KEY POINTS \textperiodcentered{} ASSUMPTIONS \textperiodcentered{} PITFALLS}}
+\fancyfoot[L]{\running{Study notes 3 \enspace|\enspace MFMLAI\_3.pdf}}
+\fancyfoot[R]{\running{\thepage\ / \pageref*{endnotes}}}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrule}{\hbox to\headwidth{\color{rulegray}\leaders\hrule height .65bp\hfill}\vskip 6bp}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\tabcolsep}{5pt}
+\setlist{leftmargin=17pt,itemsep=3pt,topsep=3pt,parsep=0pt,partopsep=0pt}
+\definecolor{tablehead}{HTML}{E6F1F5}\definecolor{tableline}{HTML}{C3D4DF}\definecolor{ink}{HTML}{161616}
+\raggedbottom\setlength{\emergencystretch}{1em}
+\newcommand{\topic}[1]{\par\addvspace{8pt}{\fontsize{11.35bp}{16.2bp}\selectfont\bfseries\color{navy}#1\par}\nobreak}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\pages}[1]{{\fontsize{10.35bp}{14.78bp}\selectfont\itshape #1\par}}
+\newenvironment{comparison}{\par\vspace{5pt}\fontsize{9.95bp}{13.1bp}\selectfont\arrayrulecolor{tableline}\renewcommand{\arraystretch}{1.10}\begin{tabular}{P{105.6pt}P{147pt}P{\dimexpr\linewidth-282.6pt\relax}}\rowcolor{tablehead}}
+{\tabularnewline\hline\end{tabular}\par\vspace{6pt}}
+\newcommand{\entry}[3]{\par\hangindent=20pt\hypertarget{ref#1}{}\makebox[20pt][l]{[#1]}#2\newline\url{#3}\par}
+\begin{document}\setlength{\abovedisplayskip}{7pt}\setlength{\belowdisplayskip}{7pt}\color{ink}\raggedright\fontsize{10.85bp}{14.55bp}\selectfont
+{\small\bfseries\color{teal}STATISTICAL LEARNING / STUDY NOTES 3\par}
+\vspace{2pt}
+{\fontsize{21bp}{32.4bp}\selectfont\bfseries\color{navy}Resampling, Model Selection and\newline Regularization\par}
+{\small\color{slate}Key points, assumptions and pitfalls\quad | \quad Source: MFMLAI\_3.pdf\par}
+\vspace{5pt}{\color{teal}\hrule height 1.2pt}\vspace{4pt}
+
+I read all \textbf{97 pages of MFMLAI\_3.pdf}. It covers \textbf{resampling, model selection, regularization, and dimension reduction}, with several advanced extensions beyond the basic ISL treatment. Below, I distinguish how each method works from the assumptions and pitfalls that matter in practice. MFMLAI\_3.pdf
+
+The central distinction throughout is: \textbf{predicting accurately, identifying the relevant variables, and quantifying uncertainty are different objectives. A method that succeeds at one need not succeed at the others.}
+
+\vspace{-5pt}\topic{1. Holdout validation - separating fitting, selection, and evaluation.}
+\pages{Pages 4-7.}
+Fit models on training data, choose among them using validation data, and assess the chosen procedure using an untouched test set.
+
+\begin{itemize}
+\item \textbf{Assumptions:} The split must represent how future observations will arrive. Random row splitting is appropriate only when rows are sufficiently independent and representative.
+\item \textbf{Strength:} Simple and relatively inexpensive.
+\item \textbf{Pitfalls:} Results can depend heavily on the particular split. Training on fewer observations can also make validation performance pessimistic relative to a model trained on all available development data.
+\item \textbf{Critical distinction:} Once you use a validation score to choose a model, that score becomes optimistically selected. It is no longer an independent final assessment.
+\end{itemize}
+There is no universally correct train/validation/test percentage. Sample size, dependence, model complexity, and the intended prediction task determine what is sensible.
+
+\vspace{-5pt}\topic{2. Leave-one-out cross-validation and generalized cross-validation.}
+\pages{Pages 8-11 and 74.}
+\textbf{LOOCV} fits on \(n-1\) observations and predicts the omitted observation, repeating this for every observation:
+
+\[ \widehat{\mathrm{Err}}_{\mathrm{LOO}}=\frac1n\sum_{i=1}^n(y_i-\hat y_i^{(-i)})^2. \]
+\begin{itemize}
+\item \textbf{Strength:} Each model uses almost the full dataset, reducing the discrepancy caused by training on a smaller sample.
+\item \textbf{Pitfalls:} It can be computationally expensive and sensitive to influential observations. Its variance is \textbf{not universally higher or lower} than that of other CV schemes; the learning algorithm and data distribution matter.
+\item \textbf{Assumptions:} Ordinary observation-level LOOCV requires an appropriate independent sampling unit. Leaving out one measurement while retaining other measurements from the same patient may provide the wrong evaluation.
+\end{itemize}
+
+\newpage
+For OLS, the exact shortcut is
+
+\[ \widehat{\mathrm{Err}}_{\mathrm{LOO}}=\frac1n\sum_i\left(\frac{y_i-\hat y_i}{1-h_{ii}}\right)^2. \]
+\vspace{13pt}Here \(h_{ii}\) is leverage. A small training residual can conceal a large leave-one-out error when leverage is close to one.
+
+\textbf{GCV} replaces individual leverage values by their average. For an appropriate linear smoother \(\hat y=Sy\),
+
+\vspace{14pt}\[ \mathrm{GCV}=\frac{\mathrm{RSS}/n}{(1-\operatorname{tr}(S)/n)^2}. \]
+Remember:
+
+\begin{itemize}
+\item GCV is an approximation to LOOCV; uneven leverage can make the distinction important.
+\item The shortcut applies to the specified fitting procedure. Repeating feature selection or changing preprocessing within each omitted-observation fit generally requires additional work.
+\item Include the intercept appropriately in the smoother and its degrees of freedom.
+\end{itemize}
+\topic{3. \(K\)-fold CV and its variants - match the split to the prediction task.}
+\pages{Pages 12-27.}
+Partition observations into \(K\) folds, train on \(K-1\), and evaluate on the remaining fold. Five or ten folds are common compromises between computation and training-set size.
+
+For observation-level mean loss, unequal fold sizes should be accounted for:
+
+\[ \widehat{\mathrm{Err}}_{\mathrm{CV}}=\sum_{k=1}^K\frac{n_k}{n}\widehat{\mathrm{Err}}_k. \]
+\begin{comparison}
+\textbf{Method} &
+  \textbf{Purpose} &
+  \textbf{Assumptions and main pitfall}\\\hline
+\textbf{Ordinary \(K\)-fold} &
+  Evaluate generalization to new independent observations &
+  Random folds can leak information when observations are dependent.\\\hline
+\textbf{Stratified CV} &
+  Preserve class proportions approximately &
+  Helps with rare classes but does not address patient, household, or temporal dependence.\\\hline
+\textbf{Group CV} &
+  Evaluate prediction for previously unseen groups &
+  Keep all observations from one group together; this estimates a different task from predicting new observations within familiar groups.\\\hline
+\textbf{Time-ordered / rolling CV} &
+  Evaluate future prediction from past data &
+  Training must respect information availability at prediction time.\\\hline
+\textbf{Repeated \(K\)-fold} &
+  Assess sensitivity to the partition &
+  Repetitions reuse the same observations; they do not create independent datasets.\\\hline
+\textbf{Monte Carlo validation} &
+  Repeat random train/validation splits &
+  Validation sets overlap, and some observations may be evaluated more often than others.
+\end{comparison}
+Use the \textbf{same splits when comparing methods} so differences are less contaminated by split difficulty.
+
+
+\newpage
+Choose the evaluation metric deliberately. MSE, classification error, log loss, and AUC measure different properties. The weighting formula above applies directly to additive observation-level losses; metrics such as AUC require separate care.
+
+\topic{4. Nested CV, leakage, and uncertainty - evaluate the entire learning procedure.}
+\pages{Pages 19 and 26-29.}
+\textbf{Nested CV} separates model selection from performance assessment:
+
+\begin{enumerate}
+\item Hold out an outer fold.
+\item Within the remaining data, use inner CV to choose features, hyperparameters, and other model decisions.
+\item Refit the selected procedure on the outer training data.
+\item Evaluate it on the untouched outer fold.
+\end{enumerate}
+After assessment, tune again using all development data and fit the final model.
+
+\textbf{Every learned preprocessing step belongs inside the relevant training fold:} imputation, scaling, feature filtering, PCA, and supervised feature selection.
+
+The lecture’s striking example selects features from thousands of pure-noise variables \textbf{before} CV and obtains apparently excellent classification. CV cannot repair information that has already leaked into feature selection.
+
+Two further expert cautions:
+
+\begin{itemize}
+\item \textbf{CV folds are dependent.} The familiar standard error \(s/\sqrt K\) treats fold errors too much like independent measurements and can underestimate uncertainty. There is no universally unbiased variance estimator based solely on a single ordinary \(K\)-fold run. \href{https://jmlr.csail.mit.edu/papers/v5/grandvalet04a.html}{Bengio and Grandvalet\,\textsuperscript{[1]}}
+\item \textbf{The evaluation target matters.} Average performance of a learning procedure across datasets differs from the error of this particular final fitted model. The lecture cites results establishing this distinction for OLS; they should not be generalized into an unconditional claim about every learner. Ordinary nested tuning also does not automatically produce valid confidence intervals. \href{https://pmc.ncbi.nlm.nih.gov/articles/PMC11412612/}{Bates, Hastie, and Tibshirani\,\textsuperscript{[2]}}
+\end{itemize}
+\topic{5. Permutation tests - simulate the null hypothesis.}
+\pages{Page 2.}
+Shuffle the response relative to the predictors and recompute a statistic to estimate how unusual the observed association would be under a suitable null hypothesis.
+
+\begin{itemize}
+\item \textbf{Assumption:} The permitted permutations must preserve the distribution under the null - an exchangeability requirement.
+\item \textbf{Pitfall:} Arbitrary row shuffling is usually inappropriate for time series, clustered observations, or more complicated conditional hypotheses.
+\item \textbf{Remember:} If the observed statistic includes feature selection or tuning, those steps generally need to be repeated within each permutation.
+\end{itemize}
+Permutation testing addresses evidence against a null hypothesis. It does not itself establish predictive usefulness or causality.
+
+
+\newpage
+\topic{6. Bootstrap - approximate sampling variability, with the correct resampling scheme.}
+\pages{Pages 30-43.}
+The ordinary nonparametric bootstrap draws \(n\) observations \textbf{with replacement} from the observed dataset and recomputes the estimator.
+
+For bootstrap estimates \(\hat\theta^{*(1)},\ldots,\hat\theta^{*(B)}\),
+
+\[ \widehat{\mathrm{SE}}_{\mathrm{boot}}=\sqrt{\frac{1}{B-1}\sum_{b=1}^B\left(\hat\theta^{*(b)}-\bar\theta^*\right)^2}. \]
+\vspace{10pt}\textbf{Do not divide this by \(\sqrt B\).} The spread estimates the estimator’s sampling uncertainty. Increasing \(B\) improves the numerical accuracy of the bootstrap calculation; it does not increase the original sample size.
+
+\begin{comparison}
+\textbf{Bootstrap method} &
+  \textbf{What it resamples} &
+  \textbf{Assumptions and pitfalls}\\\hline
+\textbf{Pairs bootstrap} &
+  Entire \((X_i,Y_i)\) rows &
+  Appropriate for independent sampled observations; preserve all variables belonging to one observation together.\\\hline
+\textbf{Residual bootstrap} &
+  Residuals, added to fitted values at fixed \(X\) &
+  Requires a suitable mean model and an appropriate common error distribution; ordinary residual resampling mishandles heteroskedasticity.\\\hline
+\textbf{Parametric bootstrap} &
+  New data from a fitted probability model &
+  Its validity depends on the simulated model adequately representing the relevant distribution.\\\hline
+\textbf{Wild bootstrap} &
+  Residuals multiplied by random mean-zero weights &
+  Designed to accommodate heteroskedasticity under suitable conditions; ordinary versions do not automatically handle dependence.\\\hline
+\textbf{Block bootstrap} &
+  Blocks of dependent observations &
+  Can preserve local time dependence; block construction and length matter.\\\hline
+\textbf{\(m\)-out-of-\(n\) bootstrap} &
+  Samples smaller than the original dataset &
+  Can help in some cases where the ordinary bootstrap fails, but requires suitable \(m\), scaling, and theory.
+\end{comparison}
+\textbf{Confidence intervals also have different assumptions:}
+
+\begin{itemize}
+\item \textbf{Normal approximation:} \(\hat\theta\pm1.96\,\widehat{\mathrm{SE}}\). Requires approximately normal estimation error and sufficiently small bias.
+\item \textbf{Percentile interval:} Use bootstrap quantiles. Handles asymmetric interval shapes and respects monotone transformations, but does not automatically achieve accurate coverage.
+\item \textbf{Bootstrap-\(t\):} Uses a studentized statistic, requiring estimates of its standard error.
+\item \textbf{BCa:} Adjusts percentile levels for bias and acceleration; it can improve accuracy under suitable regularity conditions. \href{https://stat.ethz.ch/R-manual/R-devel/library/boot/html/boot.ci.html}{R bootstrap interval documentation\,\textsuperscript{[3]}}
+\end{itemize}
+The bootstrap can fail for extremes, certain nonsmooth statistics, very small samples, unsuitable heavy-tailed distributions, or dependence that the resampling scheme ignores. It cannot recover important population behavior absent from the sample.
+
+\textbf{For prediction error:} A bootstrap sample contains about 63.2\% of the original observations as distinct cases. Evaluating its fitted model on the entire original dataset therefore reuses training observations.
+
+
+\newpage
+\begin{itemize}
+\item \textbf{Out-of-bag evaluation} uses observations omitted from that bootstrap sample.
+\item \textbf{The .632 estimator} combines apparent training error and out-of-bag error with weights 0.368 and 0.632.
+\item \textbf{The .632+ estimator} adjusts the weighting for overfitting.
+\end{itemize}
+These corrections are not universal substitutes for a well-designed independent evaluation.
+
+\topic{7. Jackknife - leave-one-out estimates for uncertainty.}
+\pages{Page 44.}
+Delete each observation in turn and recompute the parameter estimate:
+
+\[ \widehat{\mathrm{SE}}_{\mathrm{jack}}=\sqrt{\frac{n-1}{n}\sum_i\left(\hat\theta_{(-i)}-\bar\theta_{(-\cdot)}\right)^2}. \]
+\begin{itemize}
+\item \textbf{Strength:} Simple and deterministic when the estimator is deterministic.
+\item \textbf{Assumption:} Works best for sufficiently smooth statistics.
+\item \textbf{Pitfall:} Ordinary jackknife variance estimation can fail for nonsmooth statistics such as the sample median.
+\item \textbf{Distinction:} LOOCV evaluates omitted-observation prediction loss; jackknife examines how an estimated quantity changes when observations are deleted.
+\end{itemize}
+\topic{8. Best subset, forward, backward, and hybrid selection.}
+\pages{Pages 49-52 and 76.}
+\begin{comparison}
+\textbf{Method} &
+  \textbf{Mechanism} &
+  \textbf{Essential limitation}\\\hline
+\textbf{Best subset selection} &
+  Find the lowest-RSS model at every subset size &
+  Exhaustive enumeration examines \(2^p\) subsets; extensive searching also increases statistical overfitting.\\\hline
+\textbf{Forward selection} &
+  Start empty and repeatedly add the most useful remaining variable &
+  Greedy decisions can miss combinations that work well together.\\\hline
+\textbf{Backward selection} &
+  Start with the full model and remove variables &
+  Requires a feasible full fit; standard OLS versions need sufficient rank and observations.\\\hline
+\textbf{Hybrid stepwise selection} &
+  Allow additions and removals &
+  More flexible searching still provides no guarantee of the globally best subset.\\\hline
+\textbf{Mixed-integer optimization} &
+  Solve the subset-selection optimization problem directly &
+  Can greatly improve computational reach, but finding the training optimum does not guarantee good generalization.
+\end{comparison}
+\vspace{5pt}Two rules matter especially:
+
+\begin{itemize}
+\item Compare different model sizes using an appropriate selection criterion or validation - not raw RSS or training \(R^2\).
+\item Repeat the \textbf{entire subset search} within each CV training fold. Selecting variables once on all observations and then cross-validating their coefficients leaks information.
+\end{itemize}
+Variable selection can be unstable under correlation. Ordinary \(p\)-values and confidence intervals computed after selection on the same data generally ignore that search.
+
+
+\newpage
+\topic{9. \(C_p\), AIC, BIC, and adjusted \(R^2\) - complexity penalties with different targets.}
+\pages{Pages 53-56.}
+Let \(q\) denote the relevant number of fitted parameters or degrees of freedom.
+
+\begin{comparison}
+\textbf{Criterion} &
+  \textbf{Core form} &
+  \textbf{What to remember}\\\hline
+\textbf{Mallows’ \(C_p\)} &
+  An RSS criterion with penalty proportional to \(2\hat\sigma^2 q\) &
+  Relies on an appropriate noise-variance estimate and the assumptions behind its optimism correction.\\\hline
+\textbf{AIC} &
+  \(-2\hat\ell+2q\) &
+  Targets expected predictive fit through a likelihood-based approximation.\\\hline
+\textbf{BIC} &
+  \(-2\hat\ell+q\log n\) &
+  Usually penalizes complexity more strongly; model-selection consistency requires substantial assumptions.\\\hline
+\textbf{Adjusted \(R^2\)} &
+  Adjusts RSS and TSS for their degrees of freedom &
+  Can decrease when adding predictors, but remains an in-sample criterion.
+\end{comparison}
+Expert qualifications:
+
+\begin{itemize}
+\item The lecture’s scaled RSS versions of AIC/BIC use a particular variance convention. With Gaussian variance estimated separately for each model, the likelihood term involves \(n\log(\mathrm{RSS}/n)\). \textbf{Do not assume all software formulations are numerically interchangeable.} \href{https://stat.ethz.ch/R-manual/R-devel/library/stats/html/AIC.html}{R AIC/BIC documentation\,\textsuperscript{[4]}}
+\item BIC’s consistency does not mean “BIC always finds the truth.” It requires conditions including a suitable candidate family, identifiability, and an appropriate asymptotic setting.
+\item AIC does not universally predict better than BIC.
+\item A fixed-model correction does not automatically account for searching a huge model collection.
+\item Classical formulas become problematic when residual degrees of freedom disappear or noise variance cannot be estimated reliably.
+\end{itemize}
+\topic{10. The one-standard-error rule - prefer simplicity when the estimated minimum is uncertain.}
+\pages{Pages 57-58 and 74.}
+Choose the simplest model whose CV error satisfies
+
+\[ \widehat E(m)\leq\widehat E(m_{\min})+\widehat{\mathrm{SE}}\left(\widehat E(m_{\min})\right). \]
+The standard error is that of the \textbf{minimum-error model}.
+
+\begin{itemize}
+\item For subset selection, prefer fewer variables.
+\item For a regularization path, usually prefer stronger regularization.
+\item For component methods, prefer fewer components.
+\end{itemize}
+\textbf{Pitfall:} This is a practical selection heuristic, not a statistical proof that the models are equivalent. Its behavior also depends on the quality of the CV standard-error estimate.
+
+
+\newpage
+\topic{11. Ridge regression - stabilize coefficients through \(L_2\) shrinkage.}
+\pages{Pages 59-62 and 69-74.}
+Ridge minimizes
+
+\[ \mathrm{RSS}+\lambda\sum_j\beta_j^2. \]
+For centered data, with the intercept handled separately,
+
+\[ \hat\beta_{\mathrm{ridge}}=(X^\top X+\lambda I)^{-1}X^\top y. \]
+\textbf{Key points:}
+
+\begin{itemize}
+\item Particularly useful with correlated predictors or many predictors relative to observations.
+\item Exchanges increased bias for reduced variance.
+\item For \(\lambda>0\), the penalized coefficient solution remains unique even when \(X^\top X\) is singular.
+\item Generally retains all predictors.
+\item Usually suits situations where predictive signal is distributed across many variables.
+\end{itemize}
+\textbf{Assumptions and pitfalls:}
+
+\begin{itemize}
+\item Scale predictors deliberately: the penalty depends on their units. Estimate scaling within training folds.
+\item The intercept is ordinarily unpenalized.
+\item Ridge does not require normally distributed predictors. Its Gaussian Bayesian interpretation is a separate statement involving a Gaussian likelihood and prior.
+\item The total coefficient norm shrinks as regularization increases, but individual coefficient magnitudes need not decrease monotonically.
+\item Large or stable ridge coefficients do not establish causality.
+\end{itemize}
+Its effective degrees of freedom are
+
+\[ \mathrm{df}_{\mathrm{ridge}}=\sum_j\frac{d_j^2}{d_j^2+\lambda}, \]
+\vspace{10pt}excluding a separately fitted intercept, where \(d_j\) are singular values of \(X\). \textbf{Model complexity is not simply the number of retained columns.}
+
+\topic{12. Lasso - shrinkage combined with sparse variable selection.}
+\pages{Pages 63-73 and 78.}
+Lasso minimizes
+
+\[ \mathrm{RSS}+\lambda\sum_j|\beta_j|. \]
+The \(L_1\) penalty can make coefficients exactly zero.
+
+
+\newpage
+In the lecture’s special case \(X=I\), with no intercept,
+
+\[ \hat\beta_j=\operatorname{sign}(y_j)\max\left(|y_j|-\lambda/2,0\right). \]
+\vspace{10pt}This is \textbf{soft thresholding}. The factor \(1/2\) depends on the chosen loss normalization.
+
+\textbf{Key points:}
+
+\begin{itemize}
+\item Most naturally suited to approximately sparse signal.
+\item Shrinks retained coefficients as well as removing others.
+\item Regularization paths can be computed efficiently using coordinate descent and warm starts.
+\item The optimization problem is convex; convergence and coefficient uniqueness remain distinct issues.
+\end{itemize}
+\textbf{Pitfalls:}
+
+\begin{itemize}
+\item Correlated predictors can substitute for one another, making selection unstable.
+\item A zero coefficient does not prove irrelevance; a nonzero coefficient does not prove a genuine or causal effect.
+\item CV chooses for predictive performance, which need not recover the true variable set.
+\item Exact support recovery requires signal-strength, design, and tuning conditions. Sparsity alone is insufficient.
+\item The lecture’s “at most \(n\) selected variables” statement needs qualification: it holds for the usual\newline unique/general-position solution; degenerate designs can have nonunique solutions with larger supports. \href{https://arxiv.org/abs/1206.0313}{Tibshirani on lasso uniqueness\,\textsuperscript{[5]}}
+\end{itemize}
+The Bayesian interpretation is also precise: a Laplace prior produces lasso as a \textbf{posterior mode} under the specified Gaussian model. The posterior mean generally is not sparse.
+
+\topic{13. Elastic net - combine sparsity with stabilization.}
+\pages{Page 76.}
+Elastic net combines \(L_1\) and \(L_2\) penalties:
+
+\[ \mathrm{RSS}+\lambda\left[\alpha\|\beta\|_1+\frac{1-\alpha}{2}\|\beta\|_2^2\right]. \]
+\begin{itemize}
+\item \textbf{Strength:} Can retain groups of correlated predictors more stably than lasso.
+\item \textbf{Assumption or preference:} Useful when sparse selection is desirable but relevant predictors may occur in correlated groups.
+\item \textbf{Pitfalls:} Both penalty strength and mixing proportion need tuning. The grouping tendency is not a guarantee that every correlated variable will be selected.
+\item \textbf{Software trap:} Parameter names and loss normalizations differ. In scikit-learn, \texttt{l1\_ratio} is the mixing parameter, while \texttt{alpha} controls overall strength. \href{https://scikit-learn.org/stable/modules/generated/sklearn.linear_model.ElasticNet.html}{ElasticNet documentation\,\textsuperscript{[6]}}
+\end{itemize}
+
+\newpage
+\topic{14. Lasso extensions - each addresses a particular weakness.}
+\pages{Pages 77-78.}
+\begin{comparison}
+\textbf{Method} &
+  \textbf{Main idea} &
+  \textbf{Assumptions and pitfalls}\\\hline
+\textbf{Relaxed lasso} &
+  Select with lasso, then refit with less shrinkage or OLS &
+  Reduces shrinkage bias but can restore high variance; refitting does not undo selection bias.\\\hline
+\textbf{Adaptive lasso} &
+  Weight penalties inversely by initial coefficient magnitudes &
+  Depends on the initial estimator. Recovery guarantees require suitable conditions and tuning; poor initial estimates can penalize useful variables excessively.\\\hline
+\textbf{Group lasso} &
+  Penalize coefficient groups using their \(L_2\) norms &
+  Selects whole groups, useful for categorical variables or structured features. Group definitions and scaling matter; ordinary group lasso does not select sparsely within a retained group.\\\hline
+\textbf{Stability selection} &
+  Retain variables selected frequently across subsamples &
+  Measures reproducibility under resampling. Selection frequency is not a posterior probability of relevance; formal false-selection guarantees require the specified assumptions and procedure.\\\hline
+\textbf{SCAD} &
+  Reduce the penalty applied to sufficiently large coefficients &
+  Can reduce lasso’s bias, but introduces nonconvex optimization and additional tuning.\\\hline
+\textbf{MCP} &
+  Gradually reduce marginal penalization to zero &
+  Similar motivation; solutions can depend on optimization choices and local minima.
+\end{comparison}
+For stability selection specifically, the original error-control results require conditions beyond simply “repeat lasso many times.” \href{https://arxiv.org/abs/0809.2932}{Meinshausen and Bühlmann\,\textsuperscript{[7]}}
+
+\vspace{-5pt}\topic{15. PCA - preserve variation in the predictors.}
+\pages{Pages 79-83.}
+PCA finds orthogonal directions of maximum predictor variance. Equivalently, leading components provide a low-dimensional representation minimizing squared reconstruction error.
+
+\begin{itemize}
+\item \textbf{Loadings} define the directions; \textbf{scores} are observations expressed along those directions.
+\item Centering is essential to the usual formulation. Scaling determines whether high-variance variables dominate.
+\item PCA itself does not require Gaussian data.
+\item The number of nonzero components is bounded by \(\operatorname{rank}(X)\leq\min(n-1,p)\) after centering.
+\end{itemize}
+\textbf{Main pitfall:} High predictor variance is not the same as useful information about the response. PCA also produces uncorrelated component scores, which need not be statistically independent.
+
+\vspace{-5pt}\topic{16. Principal components regression - discard some predictor directions.}
+\pages{Pages 84-86.}
+PCR fits a linear regression using the first \(M\) principal components.
+
+\begin{itemize}
+\item \textbf{Working assumption:} Important predictive signal lies substantially in the leading variance directions.
+\item \textbf{Strength:} Reduces instability associated with correlated predictors and small singular values.
+\item \textbf{Main failure mode:} A low-variance direction may contain most of the predictive signal and be discarded.
+\end{itemize}
+
+\newpage
+\begin{itemize}
+\item Choose \(M\) using predictive validation, not solely a target percentage of explained predictor variance.
+\item Refit scaling and PCA within each training fold.
+\item PCR reduces dimensions; it generally does not eliminate original variables.
+\end{itemize}
+The useful comparison with ridge is:
+
+\begin{itemize}
+\item \textbf{PCR:} Keep selected leading component directions and discard the rest.
+\item \textbf{Ridge:} Shrink component contributions continuously by \(d_j^2/(d_j^2+\lambda)\).
+\end{itemize}
+Using every estimable component recovers the corresponding least-squares fit.
+
+\topic{17. Partial least squares - use the response to construct components.}
+\pages{Pages 87-88.}
+PLS constructs components using both predictors and response. In the single-response construction described, the first direction weights standardized predictors according to their association with \(Y\). Subsequent directions use information remaining after earlier components are removed.
+
+\begin{itemize}
+\item \textbf{Strength:} Can find predictive directions that unsupervised PCA overlooks.
+\item \textbf{Working assumption:} A small number of linear latent components captures useful predictor-response relationships.
+\item \textbf{Pitfall:} Using \(Y\) helps target signal but also allows components to fit noise. PLS is not guaranteed to outperform PCR or ridge.
+\item Select the number of components by CV.
+\item Fit all component construction within training folds.
+\item Like PCR, ordinary PLS generally does not provide sparse selection of original variables.
+\end{itemize}
+\topic{18. High-dimensional regression - prediction and identification separate sharply.}
+\pages{Pages 89-97.}
+When \(p\) approaches or exceeds \(n\), remember:
+
+\begin{itemize}
+\item \textbf{Rank matters, not just variable count.} OLS coefficients may be nonunique; exact interpolation requires the response to lie in the design’s column space.
+\item \textbf{Perfect training fit supplies little evidence about future accuracy.}
+\item \textbf{Regularization needs tuning.} Merely choosing lasso, ridge, or PCR does not guarantee good results.
+\item \textbf{Additional variables can hurt}, including informative variables whose estimation cost exceeds their benefit.
+\item \textbf{Different variable sets can predict similarly.} Correlated alternatives can make individual-variable interpretation unstable.
+\item \textbf{Recovery is possible only with additional structure and adequate information.} High dimensionality alone neither guarantees failure nor justifies claims of discovering the true predictors.
+\item \textbf{Post-selection inference requires special treatment.} Data splitting or selection-aware methods may be needed; fitting ordinary OLS after selection does not automatically validate its \(p\)-values.
+\item Report performance from an appropriate independent test or outer validation procedure, and describe selection stability separately from prediction accuracy.
+\end{itemize}
+
+\newpage
+\topic{Linked references}
+The links below were included in the original chat summary. The lecture PDF is the primary source.
+
+\begingroup
+\fontsize{9.1bp}{13.1bp}\selectfont\urlstyle{same}\raggedright
+\setlength{\parskip}{3pt}
+\entry{1}{Bengio and Grandvalet}{https://jmlr.csail.mit.edu/papers/v5/grandvalet04a.html}
+\entry{2}{Bates, Hastie, and Tibshirani}{https://pmc.ncbi.nlm.nih.gov/articles/PMC11412612/}
+\entry{3}{R bootstrap interval documentation}{https://stat.ethz.ch/R-manual/R-devel/library/boot/html/boot.ci.html}
+\entry{4}{R AIC/BIC documentation}{https://stat.ethz.ch/R-manual/R-devel/library/stats/html/AIC.html}
+\entry{5}{Tibshirani on lasso uniqueness}{https://arxiv.org/abs/1206.0313}
+\entry{6}{ElasticNet documentation}{https://scikit-learn.org/stable/modules/generated/sklearn.linear_model.ElasticNet.html}
+\entry{7}{Meinshausen and Bühlmann}{https://arxiv.org/abs/0809.2932}
+\endgroup
+\label{endnotes}
+\end{document}
+

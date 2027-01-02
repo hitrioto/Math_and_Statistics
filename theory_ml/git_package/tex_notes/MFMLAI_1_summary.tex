@@ -1,0 +1,219 @@
+% !TeX program = pdflatex
+% Reconstructed from MFMLAI_1_summary.pdf. No external files required.
+% Compile twice with pdfLaTeX. Uses Latin Modern Sans throughout the text.
+\documentclass[11pt,a4paper]{article}
+\usepackage[left=54bp,textwidth=488bp,top=66bp,bottom=45bp,headheight=16bp,headsep=34bp,footskip=39bp]{geometry}
+\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}\usepackage{lmodern}
+\renewcommand{\familydefault}{\sfdefault}\input{glyphtounicode}\pdfgentounicode=1
+\usepackage{amsmath,amssymb,array,enumitem,fancyhdr}\usepackage[table]{xcolor}
+\usepackage{hyperref}
+\definecolor{navy}{HTML}{1B3958}
+\definecolor{teal}{HTML}{008889}
+\definecolor{slate}{HTML}{62758A}
+\definecolor{rulegray}{HTML}{B7CDDD}
+\hypersetup{colorlinks=true,urlcolor=teal,linkcolor=teal,
+  pdftitle={Foundations of Statistical Learning},
+  pdfauthor={Study summary prepared with Codex}}
+\pagestyle{fancy}
+\fancyhf{}
+\newcommand{\running}[1]{{\fontsize{7bp}{9bp}\selectfont\color{slate}#1}}
+\fancyhead[L]{\running{STATISTICAL LEARNING / SUMMARY 01}}
+\fancyhead[R]{\running{KEY POINTS \textperiodcentered{} ASSUMPTIONS \textperiodcentered{} PITFALLS}}
+\fancyfoot[L]{\running{Study notes 1 \enspace|\enspace MFMLAI\_1.pdf}}
+\fancyfoot[R]{\running{\thepage\ / \pageref*{endnotes}}}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrule}{\hbox to\headwidth{\color{rulegray}\leaders\hrule height .65bp\hfill}\vskip 6bp}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\tabcolsep}{5pt}
+\setlist{leftmargin=17pt,itemsep=3pt,topsep=3pt,parsep=0pt,partopsep=0pt}
+\definecolor{tablehead}{HTML}{E6F1F5}\definecolor{tableline}{HTML}{C3D4DF}\definecolor{ink}{HTML}{161616}
+\raggedbottom\setlength{\emergencystretch}{1em}
+\newcommand{\topic}[1]{\par\addvspace{13pt}{\fontsize{11.35bp}{16.2bp}\selectfont\bfseries\color{navy}#1\par}\nobreak}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newenvironment{methods}{\par\fontsize{9.95bp}{13.1bp}\selectfont\arrayrulecolor{tableline}\renewcommand{\arraystretch}{1.10}\begin{tabular}{>{\bfseries}P{105.6pt}P{147pt}P{\dimexpr\linewidth-282.6pt\relax}}
+\rowcolor{tablehead} Method & \textbf{Essential mechanism} & \textbf{Expert point to retain}\\\hline}
+{\\\hline\end{tabular}\par}
+\newcommand{\source}[2][Reference]{\hyperlink{ref#2}{#1\,\textsuperscript{[#2]}}}
+\newcommand{\entry}[3]{\par\hangindent=22pt\hypertarget{ref#1}{}\makebox[22pt][l]{[#1]}#2\newline\url{#3}\par}
+\newcommand{\E}{\mathbb E}
+\DeclareMathOperator{\Var}{Var}
+\begin{document}\setlength{\abovedisplayskip}{7pt}\setlength{\belowdisplayskip}{7pt}\color{ink}\raggedright\fontsize{10.85bp}{14.55bp}\selectfont
+{\small\bfseries\color{teal}STATISTICAL LEARNING / STUDY NOTES 1\par}
+\vspace{2pt}
+{\fontsize{21bp}{32.4bp}\selectfont\bfseries\color{navy}Foundations of Statistical Learning\par}
+{\small\color{slate}Key points, assumptions and pitfalls\quad | \quad Source: MFMLAI\_1.pdf\par}
+\vspace{5pt}{\color{teal}\hrule height 1.2pt}\vspace{4pt}
+
+The most important lesson is \textbf{how to judge whether a method has learned a useful relationship that will hold for new observations}. Expertise requires understanding each method’s assumptions, flexibility, objective, and failure modes.
+
+Below is a study summary of MFMLAI\_1.pdf. Bayes classification and KNN receive the most detailed treatment. Linear regression and splines illustrate broader principles; many other methods are only introduced by name. I have added practical context for those methods and marked the distinction.
+
+\topic{Start with the principles that apply to every algorithm.}
+\begin{itemize}
+\item \textbf{Define the task correctly.} Regression predicts a quantitative response; classification predicts a category. Supervised learning uses observed responses; unsupervised learning seeks structure without them. Semi-supervised learning combines labelled and unlabelled observations.
+\item \textbf{Distinguish prediction from inference.} Prediction concerns performance on new observations. Inference concerns understanding relationships and their uncertainty. An association or a predictive feature does not, by itself, establish causation.
+\item \textbf{Specify what “good” means.} Squared error, classification accuracy, and the cost of wrong decisions are different objectives. The best model depends on the objective.
+\item \textbf{Evaluate generalization.} Training performance is optimistic because training data influenced the model. A training-test gap alone does not establish harmful overfitting; the relevant question is whether a different level of flexibility would improve expected performance on new data.
+\item \textbf{Every method makes assumptions.} “Nonparametric” does not mean assumption-free. Smoothness, distance, locality, and the representation of the inputs can be powerful assumptions.
+\item \textbf{Compare against a sensible baseline.} In the lecture’s stock-market example, approximately 60\% accuracy should be compared with approximately 56\% from always predicting “Up,” rather than automatically with 50\%.
+\end{itemize}
+The central regression model is
+\vspace{5pt}\[ Y=f(X)+\varepsilon. \]
+Under the slides’ assumptions, \(f(x)=\E[Y\mid X=x]\). Under squared-error loss, this conditional mean is the optimal prediction.
+
+For a model trained on a random training dataset \(\mathcal D\), and an independent test response at a fixed \(x\),
+\[
+\begin{aligned}
+\E\big[(Y-\hat f_{\mathcal D}(x))^2\mid X=x\big]
+ &=\underbrace{\big(\E_{\mathcal D}[\hat f_{\mathcal D}(x)]-f(x)\big)^2}_{\text{squared bias}}\\
+ &\quad+\underbrace{\Var_{\mathcal D}(\hat f_{\mathcal D}(x))}_{\text{variance}}
+ +\underbrace{\Var(Y\mid X=x)}_{\text{irreducible noise}}.
+\end{aligned}
+\]
+\newpage
+Remember what each term means:
+
+{\fontsize{9.95bp}{13.1bp}\selectfont\arrayrulecolor{tableline}\renewcommand{\arraystretch}{1.10}\begin{tabular}{>{\bfseries}P{105.6pt}P{147pt}P{\dimexpr\linewidth-282.6pt\relax}}
+\rowcolor{tablehead} Term & \textbf{Meaning} & \textbf{What can help}\\\hline
+Bias & Systematic error in the average fitted prediction & A better model class or representation\\\hline
+Variance & Sensitivity to which training sample was observed & More data, regularization, or suitable averaging\\\hline
+Irreducible noise & Uncertainty remaining given the available inputs & Better inputs or measurements may reduce it\\\hline
+\end{tabular}\par}
+\vspace{5pt}
+“Irreducible” is relative to the available information. Also, this is an \textbf{expected-error decomposition}; a particular measured test error can fluctuate below the noise level.
+
+\topic{Bayes classification is the theoretical benchmark developed in the lecture.}
+For ordinary classification error, predict the most probable class:
+\[g^*(x)=\arg\max_j P(Y=j\mid X=x).\]
+Its minimum achievable error is
+\[ R^*=\E_X\left[1-\max_j P(Y=j\mid X)\right]. \]
+The essential points are:
+\begin{itemize}
+\item Optimality is defined relative to the available features, the population distribution, and the loss.
+\item Overlapping classes can produce unavoidable mistakes even when the true probabilities are known.
+\item In practice, those probabilities are unknown. A fitted classifier estimates them or learns a decision boundary.
+\item For two classes with equal error costs, the probability threshold is \(0.5\). \textbf{Unequal costs change the optimal decision.}
+\end{itemize}
+For example, with zero cost for correct decisions, false-positive cost \(C_{\rm FP}\), and false-negative cost \(C_{\rm FN}\), comparing the two conditional expected costs gives
+\[ \text{predict class 1 if }P(Y=1\mid X=x)>\frac{C_{\rm FP}}{C_{\rm FP}+C_{\rm FN}}. \]
+PDF page 56 uses “Bayes classifier” in the equal-cost sense. More generally, a rule minimizing expected unequal costs is also a Bayes decision rule. Probability estimation and choosing an action are separate problems. \source[Decision-threshold documentation]{1}
+
+\topic{K-nearest neighbours is the principal concrete algorithm explained in detail.}
+For a new point \(x\), find its \(K\) nearest training observations, \(\mathcal N_K(x)\). Estimate class probabilities using their proportions:
+\vspace{4pt}\[\hat P(Y=j\mid X=x)=\frac{1}{K}\sum_{i\in\mathcal N_K(x)}\mathbf 1(y_i=j).\]
+Predict the class with the largest estimated probability. For regression, ordinary KNN averages the neighbours’ responses.
+\newpage
+{\fontsize{9.95bp}{13.1bp}\selectfont\arrayrulecolor{tableline}\renewcommand{\arraystretch}{1.10}\begin{tabular}{>{\bfseries}P{150pt}P{\dimexpr\linewidth-170pt\relax}}
+\rowcolor{tablehead} Choice & \textbf{Typical consequence}\\\hline
+Small \(K\) & More local, flexible predictions; lower bias and higher variance\\\hline
+Large \(K\) & More smoothing; lower variance and potentially higher bias\\\hline
+\(K=1\) & Can reproduce training labels perfectly when each point uniquely neighbours itself, while generalizing poorly\\\hline
+\end{tabular}\par}
+\vspace{10pt}
+What an expert must remember:
+\begin{itemize}
+\item \textbf{The distance metric is part of the model.} Feature units, scaling, irrelevant variables, and encoding can completely change the neighbours.
+\item High dimensionality makes genuinely local neighbourhoods difficult to obtain with limited data.
+\item Tune \(K\) using validation; the lecture’s successful \(K=10\) is specific to its example.
+\item KNN stores training information and performs neighbour searches at prediction time, which can be expensive.
+\item A neighbour fraction is an estimated probability, with potentially substantial uncertainty for small \(K\). \source[Nearest-neighbour documentation]{2}
+\end{itemize}
+\topic{Linear regression and splines illustrate two different ways to estimate \(f\).}
+{\fontsize{9.95bp}{13.1bp}\selectfont\arrayrulecolor{tableline}\renewcommand{\arraystretch}{1.10}\begin{tabular}{>{\bfseries}P{105.6pt}P{147pt}P{\dimexpr\linewidth-282.6pt\relax}}
+\rowcolor{tablehead} Method & \textbf{Core idea} & \textbf{What must not be forgotten}\\\hline
+Linear regression fitted by ordinary least squares &
+Fit \(\hat y=\beta_0+\sum_j\beta_jx_j\) by minimizing the sum of squared residuals. &
+“Linear” means linear in the coefficients; transformed features can represent curvature. Correlated predictors can make coefficients unstable. Normality is unnecessary merely to compute the fit; statistical inference needs additional assumptions. Coefficients describe conditional associations unless causal identification is justified. \source[Linear-model documentation]{3}\\\hline
+Splines, particularly thin-plate splines &
+Fit a flexible smooth curve or surface, balancing fit against roughness. A typical objective is residual error plus \(\lambda J(f)\), where \(J\) measures roughness. &
+Smoothness controls effective flexibility. Too little smoothing can fit noise; too much can hide structure. Nonparametric fitting still imposes structure through the basis and penalty. Passing through every training point does not establish predictive accuracy. \source[Spline documentation]{4}\\\hline
+\end{tabular}\par}
+\vspace{9pt}\topic{The remaining named methods are mainly previews. The details below extend those brief\newline mentions.}
+\begin{methods}
+Logistic regression & Models class probability through a logistic transformation of a linear predictor; commonly fitted by likelihood or penalized likelihood. &
+Linearity concerns log-odds, not probability. Probability estimation and threshold selection are separate. \source{5}
+\end{methods}
+\newpage
+\begin{methods}
+Linear discriminant analysis - LDA & Models each class using a Gaussian distribution with a shared covariance matrix, then applies Bayes’ rule. &
+Shared covariance produces linear boundaries and reduces estimation demands. Class priors matter. \source{6}\\\hline
+Quadratic discriminant analysis - QDA & Uses a separate Gaussian covariance matrix for each class. &
+Greater flexibility requires estimating more parameters. It can perform worse than LDA when class samples are small or covariance estimates are unstable. \source{6}\\\hline
+Generalized linear models - GLMs & Combine a response distribution, a linear predictor, and a link connecting that predictor to the conditional mean. &
+Choose the distribution and link deliberately. The model’s mean-variance relationship matters, as well as its fitted mean. \source{7}\\\hline
+Subset selection & Fit models using selected subsets of predictors. &
+Selecting variables is itself a learning step. It must occur inside validation; selecting once using all observations leaks information. A selected subset can also be unstable. \source{8}\\\hline
+Lasso & Adds an \(L_1\) coefficient penalty, which can set coefficients exactly to zero. &
+Scale matters. Tune penalty strength. A zero coefficient under a chosen penalty does not prove that a feature has no real relationship with the response. \source{9}\\\hline
+Generalized additive models - GAMs & Model a linked conditional mean as an intercept plus smooth component functions. &
+They allow nonlinear effects while preserving a useful component-wise interpretation. A model with only separate one-variable smooths does not automatically capture interactions; include them deliberately when needed. \source{10}\\\hline
+Decision trees & Recursively split the predictor space and predict within the resulting regions. &
+Trees capture nonlinearities and interactions, but deep trees can be unstable. Depth, leaf size, and pruning control complexity. Standard regression trees extrapolate poorly. \source{11}\\\hline
+Bagging & Fit models to bootstrap resamples and aggregate their predictions. &
+Its main benefit is reducing variance, especially for unstable learners. Averaging helps less when constituent prediction errors are strongly correlated. \source{12}\\\hline
+Boosting & Build an additive model sequentially, with later components targeting shortcomings under the chosen loss. &
+Learning rate, number of iterations, and base-learner complexity work together. For gradient boosting, fitting residuals is the squared-error special case; other losses use their corresponding gradients. \source{13}\\\hline
+Support vector machines - SVMs & Balance margin size against violations; kernels allow nonlinear boundaries. &
+Scaling, kernel choice, and regularization strongly affect the result. Larger \(C\) generally means weaker regularization. A decision score is not automatically a calibrated probability. \source{14}\\\hline
+Neural networks / deep learning & Compose learned transformations and nonlinear activation functions to represent complex relationships. &
+Architecture, optimization, initialization, scaling, and regularization all influence performance. Training is generally nonconvex; successful optimization and successful generalization are separate achievements. \source{15}
+\end{methods}
+\newpage
+\begin{methods}
+Principal component analysis - PCA & Find successive orthogonal directions capturing maximal remaining variance in the inputs. &
+Centre the data and make a deliberate scaling choice. High input variance does not guarantee relevance to a prediction target. A two-dimensional projection can hide important structure. \source{16}\\\hline
+Clustering & Group observations according to a chosen notion of similarity or structure. &
+This is a family of methods, not a single algorithm. Distance, scaling, geometry, and tuning choices help define the groups. A visually convincing grouping is not sufficient evidence of meaningful real-world categories. \source{17}
+\end{methods}
+\vspace{12pt}
+\topic{The lecture also mentions evaluation and explanation tools.}
+\begin{itemize}
+\item \textbf{Cross-validation:} estimates performance on held-out observations and helps tune flexibility. Repeat every learned preprocessing and selection step within each training fold. Match the split to the intended use - for example, respect time order or keep observations from the same person together. Preserve an independent final evaluation, or use an appropriate nested design when assessing a tuning procedure. \source[Cross-validation documentation]{18}
+\item \textbf{SHAP:} attributes a particular model prediction to features relative to a reference setup. Its object of explanation is the fitted model’s output. These attributions alone do not establish causal effects. \source[Original SHAP paper]{19}
+\item \textbf{Variable importance:} always specify the definition. For example, permutation importance measures the deterioration in a chosen score after shuffling a feature. Correlated features can make individual importance values misleading. \source[Permutation-importance documentation]{20}
+\item \textbf{Partial dependence plots:} average model predictions while varying selected features. Correlated inputs can cause the calculation to evaluate unrealistic feature combinations, so an attractive curve can be misleading. \source[Partial-dependence documentation]{21}
+\end{itemize}
+Two slide qualifications are worth recording in your notes. \textbf{PDF page 41 says that a less flexible model can predict better on the training set because of overfitting; the intended point concerns test or new-data performance.} Also, the U-shaped test-error curve is a useful classical pattern, rather than a universal law for every learning procedure.
+
+For any method you study next, make sure you can answer these five questions:
+\begin{enumerate}
+\item \textbf{What quantity does it estimate, and what objective does it optimize?}
+\item \textbf{What assumptions and representation choices make it work?}
+\item \textbf{What controls its flexibility?}
+\item \textbf{How can it fail even when training performance is excellent?}
+\item \textbf{What evaluation would provide credible evidence that it works for the intended use?}
+\end{enumerate}
+\newpage
+\topic{Linked references}
+The links below were included in the original chat summary. The lecture PDF is the primary source.
+
+\begingroup
+\fontsize{9.1bp}{13.1bp}\selectfont
+\urlstyle{same}
+\setlength{\parskip}{1.5pt}
+\entry{1}{Decision-threshold documentation}{https://scikit-learn.org/stable/modules/classification_threshold.html}
+\entry{2}{Nearest-neighbour documentation}{https://scikit-learn.org/stable/modules/neighbors.html}
+\entry{3}{Linear-model documentation}{https://scikit-learn.org/stable/modules/linear_model.html}
+\entry{4}{Spline documentation}{https://stat.ethz.ch/R-manual/R-devel/library/mgcv/html/smooth.terms.html}
+\entry{5}{Reference}{https://scikit-learn.org/stable/modules/linear_model.html\#logistic-regression}
+\entry{6}{Reference}{https://scikit-learn.org/stable/modules/lda_qda.html}
+\entry{7}{Reference}{https://www.statsmodels.org/stable/glm.html}
+\entry{8}{Reference}{https://scikit-learn.org/stable/common_pitfalls.html\#data-leakage}
+\entry{9}{Reference}{https://scikit-learn.org/stable/modules/linear_model.html\#lasso}
+\entry{10}{Reference}{https://www.stat.ethz.ch/R-manual/R-devel/library/mgcv/html/gam.models.html}
+\entry{11}{Reference}{https://scikit-learn.org/stable/modules/tree.html}
+\entry{12}{Reference}{https://scikit-learn.org/stable/modules/ensemble.html\#bagging-meta-estimator}
+\entry{13}{Reference}{https://scikit-learn.org/stable/modules/ensemble.html\#gradient-boosted-trees}
+\entry{14}{Reference}{https://scikit-learn.org/stable/modules/svm.html}
+\entry{15}{Reference}{https://scikit-learn.org/stable/modules/neural_networks_supervised.html}
+\entry{16}{Reference}{https://scikit-learn.org/stable/modules/decomposition.html\#principal-component-analysis-pca}
+\entry{17}{Reference}{https://scikit-learn.org/stable/modules/clustering.html}
+\entry{18}{Cross-validation documentation}{https://scikit-learn.org/stable/modules/cross_validation.html}
+\entry{19}{Original SHAP paper}{https://arxiv.org/abs/1705.07874}
+\entry{20}{Permutation-importance documentation}{https://scikit-learn.org/stable/modules/permutation_importance.html}
+\entry{21}{Partial-dependence documentation}{https://scikit-learn.org/stable/modules/partial_dependence.html}
+\endgroup
+\label{endnotes}
+\end{document}
+

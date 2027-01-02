@@ -1,0 +1,518 @@
+% !TeX program = pdflatex
+% Reconstructed from MFMLAI_2_summary.pdf. No external files required.
+% Compile twice with pdfLaTeX. Uses Latin Modern Sans throughout the text.
+\documentclass[11pt,a4paper]{article}
+\usepackage[left=54bp,textwidth=488bp,top=66bp,bottom=45bp,headheight=16bp,headsep=34bp,footskip=39bp]{geometry}
+\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}\usepackage{lmodern}
+\renewcommand{\familydefault}{\sfdefault}\input{glyphtounicode}\pdfgentounicode=1
+\usepackage{amsmath,amssymb,array,enumitem,fancyhdr}\usepackage[table]{xcolor}
+\usepackage{hyperref}
+\definecolor{navy}{HTML}{1B3958}
+\definecolor{teal}{HTML}{008889}
+\definecolor{slate}{HTML}{62758A}
+\definecolor{rulegray}{HTML}{B7CDDD}
+\hypersetup{colorlinks=true,urlcolor=teal,linkcolor=teal,
+  pdftitle={Linear Regression and Classification},
+  pdfauthor={Study summary prepared with Codex}}
+\pagestyle{fancy}
+\fancyhf{}
+\newcommand{\running}[1]{{\fontsize{7bp}{9bp}\selectfont\color{slate}#1}}
+\fancyhead[L]{\running{STATISTICAL LEARNING / SUMMARY 02}}
+\fancyhead[R]{\running{KEY POINTS \textperiodcentered{} ASSUMPTIONS \textperiodcentered{} PITFALLS}}
+\fancyfoot[L]{\running{Study notes 2 \enspace|\enspace MFMLAI\_2.pdf}}
+\fancyfoot[R]{\running{\thepage\ / \pageref*{endnotes}}}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrule}{\hbox to\headwidth{\color{rulegray}\leaders\hrule height .65bp\hfill}\vskip 6bp}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\tabcolsep}{5pt}
+\setlist{leftmargin=17pt,itemsep=3pt,topsep=3pt,parsep=0pt,partopsep=0pt}
+\definecolor{tablehead}{HTML}{E6F1F5}\definecolor{tableline}{HTML}{C3D4DF}\definecolor{ink}{HTML}{161616}
+\raggedbottom\setlength{\emergencystretch}{1em}
+\newcommand{\topic}[1]{\par\addvspace{8pt}{\fontsize{11.35bp}{16.2bp}\selectfont\bfseries\color{navy}#1\par}\nobreak}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\pages}[1]{{\fontsize{10.35bp}{14.78bp}\selectfont\itshape #1\par}}
+\newenvironment{comparison}{\par\vspace{5pt}\fontsize{9.95bp}{13.1bp}\selectfont\arrayrulecolor{tableline}\renewcommand{\arraystretch}{1.10}\begin{tabular}{P{105.6pt}P{147pt}P{\dimexpr\linewidth-282.6pt\relax}}\rowcolor{tablehead}}
+{\tabularnewline\hline\end{tabular}\par\vspace{6pt}}
+\newenvironment{pairtable}{\par\vspace{5pt}\fontsize{9.95bp}{13.1bp}\selectfont\arrayrulecolor{tableline}\renewcommand{\arraystretch}{1.10}\begin{tabular}{P{150pt}P{\dimexpr\linewidth-170pt\relax}}\rowcolor{tablehead}}
+{\tabularnewline\hline\end{tabular}\par\vspace{6pt}}
+\newcommand{\entry}[3]{\par\hangindent=20pt\hypertarget{ref#1}{}\makebox[20pt][l]{[#1]}#2\newline\url{#3}\par}
+\newcommand{\E}{\mathbb E}
+\DeclareMathOperator{\Var}{Var}
+\begin{document}\setlength{\abovedisplayskip}{7pt}\setlength{\belowdisplayskip}{7pt}\color{ink}\raggedright\fontsize{10.85bp}{14.55bp}\selectfont
+{\small\bfseries\color{teal}STATISTICAL LEARNING / STUDY NOTES 2\par}
+\vspace{2pt}
+{\fontsize{21bp}{32.4bp}\selectfont\bfseries\color{navy}Linear Regression and Classification\par}
+{\small\color{slate}Key points, assumptions and pitfalls\quad | \quad Source: MFMLAI\_2.pdf\par}
+\vspace{5pt}{\color{teal}\hrule height 1.2pt}\vspace{4pt}
+
+I’ve read all \textbf{103 pages} of MFMLAI\_2.pdf.
+
+The central lesson is: \textbf{a model can fit well while its coefficients, uncertainty estimates, or resulting decisions are misleading.} Expertise means checking each of those separately.
+
+Below, page numbers refer to PDF pages. The main explanations follow the slides; linked references support additional practical qualifications.
+
+\topic{1. Simple and multiple linear regression estimate the conditional mean.}
+\pages{Pages 3-24.}
+The model is
+
+\[ Y=\beta_0+\beta_1 X_1+\cdots+\beta_p X_p+\varepsilon, \]
+and ordinary least squares - OLS - chooses coefficients minimizing
+
+\[ \sum_{i=1}^n (y_i-\hat y_i)^2. \]
+What must be remembered:
+
+\begin{itemize}
+\item \textbf{Linearity concerns the coefficients.} Polynomial terms and interactions can still form a linear regression model.
+\item In an additive model, \(\beta_j\) describes the change in the conditional mean associated with increasing \(X_j\) by one unit, holding the included predictors fixed.
+\item A simple regression and a multiple regression answer different questions. A predictor’s coefficient can change substantially after adjustment for other variables.
+\item A coefficient is not automatically a causal effect.
+\end{itemize}
+The assumptions have different purposes:
+
+\begin{pairtable}
+\textbf{Assumption} &
+  \textbf{What it supports}\\\hline
+Correct conditional mean, \(\E[\varepsilon\mid X]=0\) &
+  Unbiased OLS coefficient estimates under the usual full-rank setup\\\hline
+No exact linear dependence among design columns &
+  Unique coefficient estimates\\\hline
+Uncorrelated errors with constant variance &
+  Classical covariance formulas and the Gauss-Markov efficiency result\\\hline
+Normally distributed errors, alongside the classical assumptions &
+  Exact finite-sample \(t\)- and \(F\)-inference
+\end{pairtable}
+\textbf{Predictors do not need to be normally distributed.} Normality is also unnecessary merely to compute an OLS fit.
+
+
+\newpage
+Two deeper results deserve retention:
+
+\begin{itemize}
+\item \textbf{Frisch-Waugh-Lovell:} a coefficient can be obtained by removing the other predictors’ linear contributions from both the response and that predictor, then regressing the resulting residuals.
+\item \textbf{Omitted-variable bias:} omitting a relevant variable can distort another coefficient when the omitted and retained predictors are associated. More observations do not remove that structural problem.
+\end{itemize}
+Multicollinearity can make individual coefficients unstable even when predictions within the observed data region remain useful.
+
+\topic{2. Categorical variables, interactions, and transformations change what the model can express.}
+\pages{Pages 25-31 and 37.}
+\begin{comparison}
+\textbf{Technique} &
+  \textbf{Essential idea} &
+  \textbf{Assumptions and pitfalls}\\\hline
+\textbf{Categorical predictors} &
+  Represent a factor with \(C\) levels using \(C-1\) indicators when including an intercept. &
+  Including all indicators plus an intercept creates exact collinearity. Coefficient interpretations depend on the reference level; equivalent unpenalized codings give the same predictions. Test the factor jointly when asking whether it contributes overall.\\\hline
+\textbf{Interactions} &
+  Include terms such as \(X_1 X_2\). &
+  The association of \(X_1\) with the response now depends on \(X_2\). A “main effect” coefficient describes that association when the interacting variable equals zero.\\\hline
+\textbf{Polynomial regression} &
+  Include \(X,X^2,\ldots,X^d\). &
+  Higher degree increases flexibility and can create unstable extrapolation. Choose degree through validation or justified model comparisons, not training fit alone.\\\hline
+\textbf{Log transformations} &
+  Model multiplicative relationships on an additive scale. &
+  A coefficient’s meaning changes with which variables are logged. Back-transforming a predicted log-response does not generally recover the arithmetic conditional mean.\\\hline
+\textbf{Box-Cox transformation} &
+  Estimate a power transformation of a positive response; the logarithm is its limiting case. &
+  The usual form requires positive values. Transformation selection is part of model fitting and introduces additional uncertainty.
+\end{comparison}
+For the interaction model
+
+\vspace{8pt}\[ \E[Y\mid X_1,X_2]=\beta_0+\beta_1 X_1+\beta_2 X_2+\beta_3 X_1 X_2, \]
+the slope with respect to \(X_1\) is
+
+\vspace{9pt}\[ \beta_1+\beta_3 X_2. \]
+The usual hierarchical principle is to retain the main effects when including their interaction. This also preserves the model’s form when the variables’ origins are shifted.
+
+
+\newpage
+For log-response regression with normal errors of constant variance,
+
+\[ \E[Y\mid X]=\exp\left(X^\top\beta+\frac{\sigma^2}{2}\right). \]
+Simply using \(\exp(X^\top\hat\beta)\) omits this adjustment.
+
+\topic{3. Variable-selection algorithms search for a model, and the search itself affects inference.}
+\pages{Pages 20-21.}
+\begin{comparison}
+\textbf{Method} &
+  \textbf{How it works} &
+  \textbf{Main pitfall}\\\hline
+\textbf{Best-subset search} &
+  Compare candidate predictor subsets, potentially all \(2^p\). &
+  Computational cost grows exponentially; extensive searching can overfit the selection criterion.\\\hline
+\textbf{Forward selection} &
+  Start with an intercept and add predictors sequentially. &
+  Greedy choices can miss a better combination of variables.\\\hline
+\textbf{Backward elimination} &
+  Start with the full model and remove predictors sequentially. &
+  Requires an estimable starting model; ordinary full-model inference fails when there are insufficient residual degrees of freedom.\\\hline
+\textbf{Mixed/stepwise selection} &
+  Alternate additions and removals. &
+  Reconsidering earlier choices helps the search, but does not guarantee an optimal or stable model.
+\end{comparison}
+The slides mention \(C_p\), AIC, BIC, and adjusted \(R^2\) as ways to account for complexity. Ordinary training \(R^2\) cannot serve this purpose because adding predictors cannot decrease it in nested OLS fits.
+
+\textbf{Ordinary \(p\)-values and confidence intervals calculated after selecting variables on the same data generally ignore selection uncertainty.} Selection must also be repeated inside cross-validation when evaluating the complete prediction procedure. \href{https://scikit-learn.org/stable/common_pitfalls.html\#data-leakage}{Data-leakage guidance\,\textsuperscript{[1]}}
+
+\topic{4. Regression remedies address different problems.}
+\pages{Pages 35-45; ridge is mentioned briefly.}
+\begin{comparison}
+\textbf{Method} &
+  \textbf{What it changes} &
+  \textbf{What must not be forgotten}\\\hline
+\textbf{Weighted least squares - WLS} &
+  Minimizes \(\sum_i w_i(y_i-\hat y_i)^2\). &
+  For efficient handling of unequal variances, weights should be proportional to inverse conditional variances. Arbitrary weights do not automatically improve inference. \href{https://www.statsmodels.org/stable/generated/statsmodels.regression.linear_model.WLS.html}{WLS reference\,\textsuperscript{[2]}}\\\hline
+\textbf{Robust standard errors} &
+  Changes the estimated uncertainty while retaining the fitted OLS coefficients. &
+  Heteroscedasticity-robust errors do not automatically handle temporal or within-group dependence. Those require an appropriate covariance estimator, such as HAC or clustered covariance. They do not repair omitted-variable bias. \href{https://www.statsmodels.org/stable/generated/statsmodels.regression.linear_model.RegressionResults.get_robustcov_results.html}{Covariance reference\,\textsuperscript{[3]}}\\\hline
+\textbf{Least absolute deviations - LAD} &
+  Minimizes absolute residuals. &
+  Targets the conditional median under a correctly specified median model. It changes the estimation target as well as sensitivity to large residuals.\\\hline
+\textbf{Huber regression} &
+  Uses quadratic loss for small residuals and approximately linear loss for large ones. &
+  Reduces the influence of large residuals. The robustness threshold matters, and unusual predictor configurations still require investigation.
+\end{comparison}
+
+\newpage
+\begin{comparison}
+\textbf{Method} &
+  \textbf{What it changes} &
+  \textbf{What must not be forgotten}\\\hline
+\textbf{Ridge regression} &
+  Adds an \(L_2\) coefficient penalty. &
+  Stabilizes estimation by accepting bias to reduce variance. Scaling and penalty selection matter. It generally shrinks coefficients without setting them exactly to zero.
+\end{comparison}
+The LAD, Huber, and ridge distinctions are useful extensions of the slides’ brief descriptions. \href{https://scikit-learn.org/stable/modules/linear_model.html}{Linear-model reference\,\textsuperscript{[4]}}
+
+\topic{5. Diagnostics are part of the method, not an optional final check.}
+\begin{comparison}
+\textbf{Diagnostic} &
+  \textbf{What it investigates} &
+  \textbf{Interpretation to retain}\\\hline
+\textbf{Residual-versus-fitted plot} &
+  Mean-model misspecification and changing spread &
+  Curvature suggests missing structure; a funnel suggests unequal variance.\\\hline
+\textbf{Q-Q plot} &
+  Compatibility with an error-distribution assumption &
+  Approximate normality does not establish independence or a correct mean model.\\\hline
+\textbf{Breusch-Pagan test} &
+  Heteroscedasticity &
+  Tests a variance-related hypothesis; does not identify its underlying cause.\\\hline
+\textbf{Durbin-Watson test} &
+  Primarily first-order serial correlation &
+  Its applicability depends on the regression setup; it is not a universal test of dependence.\\\hline
+\textbf{Studentized residuals} &
+  Unusual response values given the fitted model &
+  Large values warrant investigation, not automatic deletion.\\\hline
+\textbf{Leverage and Cook’s distance} &
+  Unusual predictor configurations and sensitivity of the fit &
+  High leverage is potential influence. Cook’s distance combines leverage with residual information.\\\hline
+\textbf{Variance inflation factor - VIF} &
+  Linear predictability of a predictor from the others &
+  Pairwise correlations can miss multicollinearity. Thresholds such as 5 or 10 are heuristics, not universal rejection rules.
+\end{comparison}
+\vspace{7pt}Keep three concepts distinct:
+
+\begin{itemize}
+\item \textbf{Outlier:} unusual response relative to the model.
+\item \textbf{High leverage:} unusual predictor configuration.
+\item \textbf{Influential observation:} materially changes the fitted model.
+\end{itemize}
+Also distinguish the uncertainty targets:
+
+\begin{itemize}
+\item A \textbf{confidence interval for the mean response} concerns \(\E[Y\mid X=x]\).
+\item A \textbf{prediction interval} concerns a new individual \(Y\), so it includes additional outcome noise.
+\item Both depend on model assumptions. A narrow interval does not protect against an incorrect functional form or extrapolation.
+\end{itemize}
+
+\newpage
+\topic{6. KNN regression and classification rely on meaningful local similarity.}
+\pages{Pages 48-51 and 93-96.}
+For regression,
+
+\[ \hat f(x)=\frac{1}{k}\sum_{i\in\mathcal N_k(x)}y_i. \]
+For classification, use neighbour class proportions and choose a class according to the decision rule.
+
+Remember:
+
+\begin{itemize}
+\item Small \(k\) usually gives greater flexibility and variance; large \(k\) gives more smoothing.
+\item Scaling and the distance metric define which observations are “similar.”
+\item Irrelevant predictors can destroy locality. The curse of dimensionality concerns the amount of data needed to populate neighbourhoods.
+\item Standard KNN regression averages observed responses, so it does not extrapolate trends effectively.
+\item Tune \(k\) within validation. The slides demonstrate that tuned KNN can perform very well where \(k=1\) performs badly.
+\item Nonparametric does not mean assumption-free: KNN assumes nearby observations contain relevant information about the new case.
+\end{itemize}
+\topic{7. Binary logistic regression models conditional probabilities through log-odds.}
+\pages{Pages 55-64.}
+\[ p(x)=P(Y=1\mid X=x)=\frac{1}{1+\exp(-\eta(x))},\qquad \eta(x)=\beta_0+\sum_j \beta_j x_j. \]
+Equivalently,
+
+\[ \log\frac{p(x)}{1-p(x)}=\eta(x). \]
+\vspace{9pt}The essential points are:
+
+\begin{itemize}
+\item The basic model assumes \textbf{linear log-odds in the supplied features}, not a linear probability.
+\item Predictors need not be Gaussian.
+\item Standard likelihood fitting treats responses as conditionally independent; dependence requires appropriate modelling or inference.
+\item For a simple additive predictor, increasing \(x_j\) by \(\Delta\) multiplies the odds by \(e^{\beta_j\Delta}\).
+\item \textbf{An odds ratio is not a probability ratio.}
+\item The probability-scale derivative is \(\beta_j p(1-p)\), so the same coefficient can imply very different probability changes at different starting risks.
+\item Adjusted and unadjusted associations can differ substantially. The student-status example illustrates why included covariates matter.
+\end{itemize}
+
+\newpage
+Coefficients are fitted by maximum likelihood, equivalently by minimizing binary cross-entropy:
+
+\[ -\sum_i\left[y_i\log p_i+(1-y_i)\log(1-p_i)\right]. \]
+\textbf{Newton-Raphson and IRLS are fitting algorithms, rather than separate predictive models.} For standard binary logistic regression, Newton updates can be expressed as iteratively reweighted least squares. Concavity of the log-likelihood helps optimization, but does not ensure that a finite optimum exists.
+
+Under complete or some forms of partial separation, ordinary maximum-likelihood coefficients can diverge. Regularization or Firth’s \textbf{bias-reduced logistic regression} can address this problem. Firth uses a particular likelihood adjustment; it is not simply another name for ridge regression. \href{https://cran.r-project.org/web/packages/logistf/logistf.pdf}{Firth reference\,\textsuperscript{[5]}}
+
+\topic{8. Multinomial, ordinal, and probit models make different assumptions about the response.}
+\pages{Pages 65-68 and 102.}
+\begin{comparison}
+\textbf{Method} &
+  \textbf{Core model} &
+  \textbf{Essential assumption or pitfall}\\\hline
+\textbf{Multinomial logistic regression} &
+  Models probabilities of several unordered classes using linear log-probability ratios. &
+  Do not encode arbitrary class labels as equally spaced numerical outcomes. Coefficients are interpreted relative to another class.\\\hline
+\textbf{Softmax parameterization} &
+  Converts class scores into probabilities proportional to their exponentials. &
+  Adding the same function to every score leaves probabilities unchanged. Identification requires constraints or suitable regularization. Baseline coding and full softmax represent the same unpenalized probability model.\\\hline
+\textbf{Ordinal logistic regression} &
+  Models cumulative probabilities across ordered categories. &
+  The proportional-odds version assumes the same slopes across all category cutoffs. Ordered categories do not need equal numerical spacing.\\\hline
+\textbf{Probit regression} &
+  Uses \(p(x)=\Phi(\eta(x))\). &
+  Often produces probabilities similar to logistic regression, but coefficient scales differ. Its normal-CDF link does not require normally distributed predictors.
+\end{comparison}
+For ordinal logistic regression, the important assumption is stronger than “the categories are ordered”: \textbf{each predictor must have the same log-odds slope across the cumulative splits}, under the proportional-odds specification.
+
+\topic{9. LDA, QDA, regularized discriminant analysis, and naive Bayes estimate class distributions.}
+\pages{Pages 69-96.}
+Their common structure is
+
+\[ P(Y=c\mid X=x)=\frac{\pi_c f_c(x)}{\sum_\ell\pi_\ell f_\ell(x)}. \]
+Here \(\pi_c\) is a class prior and \(f_c(x)\) the within-class feature density. Choosing the largest posterior probability is optimal for equal-cost classification when those probabilities are the true ones.
+
+
+\newpage
+\begin{comparison}
+\textbf{Method} &
+  \textbf{Assumption and resulting boundary} &
+  \textbf{Main strength and pitfall}\\\hline
+\textbf{LDA} &
+  Multivariate Gaussian features within each class, with a shared covariance matrix; linear boundaries. &
+  Pooling covariance reduces estimation demands. The Gaussian assumption is within classes, not about the overall mixture. Shared covariance can be too restrictive.\\\hline
+\textbf{QDA} &
+  Multivariate Gaussian features with a separate covariance matrix per class; quadratic boundaries. &
+  Captures different class shapes. Requires enough observations within each class to estimate covariance reliably. Each covariance contains \(p(p+1)/2\) free entries.\\\hline
+\textbf{Regularized discriminant analysis - RDA} &
+  The slides blend class-specific covariance estimates toward a pooled estimate. &
+  Trades flexibility against stability. Tune the blending parameter. Pooling alone does not necessarily resolve every rank-deficiency problem.\\\hline
+\textbf{Naive Bayes} &
+  Features are jointly conditionally independent given the class, so \(f_c(x)=\prod_j f_{cj}(x_j)\). &
+  Greatly reduces estimation demands. Dependent or redundant features can effectively count the same evidence repeatedly and distort probabilities.
+\end{comparison}
+\vspace{6pt}Further expert points:
+
+\begin{itemize}
+\item \textbf{LDA and logistic regression can have the same boundary form while producing different estimates.} Logistic regression models \(Y\mid X\) directly; LDA additionally models \(X\mid Y\).
+\item LDA also provides supervised dimension reduction to at most \(\min(p,C-1)\) discriminant directions.
+\item Priors should reflect the intended population. Artificially balanced training classes do not automatically supply appropriate deployment priors.
+\item Gaussian naive Bayes is QDA with diagonal covariance matrices. If each feature’s variance is shared across classes, it becomes diagonal-covariance LDA.
+\item Good naive-Bayes classification accuracy does not guarantee reliable probability estimates. \href{https://scikit-learn.org/stable/modules/naive_bayes.html}{Naive-Bayes reference\,\textsuperscript{[6]}}
+\end{itemize}
+\vspace{6pt}The file also introduces ways of estimating naive Bayes’ one-dimensional distributions:
+
+\begin{pairtable}
+\textbf{Component method} &
+  \textbf{What to remember}\\\hline
+\textbf{Gaussian density fitting} &
+  Assumes a Gaussian distribution for each feature within each class.\\\hline
+\textbf{Histograms} &
+  Bin boundaries and widths influence the estimated density.\\\hline
+\textbf{Kernel density estimation} &
+  Bandwidth controls the smoothing trade-off; tune it without using final test data.\\\hline
+\textbf{Categorical-frequency estimation} &
+  Unobserved categories create zero estimated probabilities unless handled.\\\hline
+\textbf{Laplace smoothing} &
+  Adds pseudo-counts and adjusts the denominator; prevents a single zero factor from annihilating a class probability.
+\end{pairtable}
+The slides’ word-presence example is a \textbf{Bernoulli} representation: whether each word occurs. Word-count representations lead to a different naive-Bayes likelihood.
+
+
+\newpage
+\topic{10. Poisson regression models a conditional count mean, usually on a log scale.}
+\pages{Pages 97-102.}
+\[ Y_i\mid X_i\sim\text{Poisson}(\mu_i),\qquad \log\mu_i=\beta_0+\sum_j\beta_j x_{ij}. \]
+Remember:
+
+\begin{itemize}
+\item The fitted mean is positive and need not be an integer.
+\item A one-unit predictor increase multiplies the conditional mean by \(e^{\beta_j}\), holding other included predictors fixed.
+\item The Poisson distribution assumes
+\end{itemize}
+\[ \Var(Y\mid X)=\E[Y\mid X]. \]
+This is a \textbf{conditional} statement. Comparing the overall sample mean and variance without accounting for predictors can mislead.
+
+\begin{itemize}
+\item Overdispersion makes ordinary Poisson model-based standard errors too optimistic.
+\item Counts observed over different durations or populations need exposure adjustment.
+\end{itemize}
+With exposure \(t_i>0\),
+
+\[ \log\mu_i=\log t_i+X_i^\top\beta. \]
+The offset \(\log t_i\) has coefficient fixed at one: predictors then model the event rate.
+
+\topic{11. The additional count and positive-response models address distinct distributional problems.}
+\pages{Briefly introduced on pages 100-103.}
+\begin{comparison}
+\textbf{Model} &
+  \textbf{Purpose} &
+  \textbf{Key pitfall}\\\hline
+\textbf{Quasi-Poisson} &
+  Allows variance \(\phi\mu\) with an estimated dispersion parameter. &
+  It is a quasi-likelihood approach, not a fully specified count distribution. Ordinary likelihood-based AIC is not directly available in the usual way. \href{https://stat.ethz.ch/R-manual/R-devel/library/stats/html/family.html}{Family reference\,\textsuperscript{[7]}}\\\hline
+\textbf{Negative-binomial regression} &
+  Provides a count distribution allowing overdispersion; a common form has variance \(\mu+\alpha\mu^2\). &
+  Parameterizations differ. Extra dispersion does not automatically correct a wrong mean model or dependence.\\\hline
+\textbf{Zero-inflated models} &
+  Mix an additional zero-generating state with a count distribution that can itself produce zeros. &
+  Many zeros alone do not establish a separate zero-generating mechanism.\\\hline
+\textbf{Hurdle models} &
+  Model zero versus positive outcomes, then model positive counts using a zero-truncated distribution. &
+  The positive-count model must account for truncation. This represents a different mechanism from zero inflation.\\\hline
+\textbf{Gamma regression with log link} &
+  Models strictly positive, often right-skewed outcomes with a multiplicative mean structure. &
+  Ordinary Gamma models exclude zero and assume a particular mean-variance relationship.
+\end{comparison}
+The distinctions among negative-binomial, zero-inflated, and hurdle models are supplementary detail beyond the slides’ short mentions. \href{https://stat.ethz.ch/CRAN/web/packages/pscl/vignettes/countreg.pdf}{Count-model reference\,\textsuperscript{[8]}}
+
+
+\newpage
+These models connect through the \textbf{GLM framework}: choose a response family, a linear predictor, and a link \(g\) satisfying
+
+\[ g(\E[Y\mid X])=X^\top\beta. \]
+\vspace{7pt}Choosing the link does not eliminate the need to check the response family, variance structure, or dependence.
+
+\topic{12. Statistical tests answer narrower questions than “is this a good model?”}
+\begin{comparison}
+\textbf{Tool} &
+  \textbf{What it assesses} &
+  \textbf{Essential caution}\\\hline
+\textbf{Coefficient \(t\)-test} &
+  A specified linear-regression coefficient, conditional on included terms &
+  Requires suitable standard errors; significance is not effect size or causality.\\\hline
+\textbf{Overall or partial \(F\)-test} &
+  A joint set of restrictions in nested linear models &
+  A significant overall test does not imply every predictor contributes. Ordinary formulas require their classical assumptions.\\\hline
+\textbf{Wald \(z\)-test} &
+  A coefficient relative to its estimated standard error &
+  Can behave poorly with sparse data, separation, or very large estimates - the slides mention the Hauck-Donner effect.\\\hline
+\textbf{Likelihood-ratio/deviance test} &
+  Improvement between nested likelihood models &
+  The usual chi-square reference is asymptotic and requires regularity conditions. It is not automatically valid after data-driven model selection.
+\end{comparison}
+A \(p\)-value is not the probability that the null hypothesis is true. A large \(p\)-value does not prove absence of an association.
+
+Likewise, \(R^2\) measures a particular notion of explained variation, while RSE measures residual scale. Neither establishes that assumptions are correct or that predictions generalize. Anscombe’s quartet illustrates why plotting the data remains necessary.
+
+\topic{13. Classification quality has three dimensions: decisions, ranking, and probabilities.}
+\pages{Pages 77-84.}
+\begin{comparison}
+\textbf{Measure} &
+  \textbf{What it tells you} &
+  \textbf{Main limitation}\\\hline
+\textbf{Accuracy} &
+  Fraction classified correctly &
+  Can conceal failure on a rare class.\\\hline
+\textbf{Sensitivity/recall} &
+  \(TP/(TP+FN)\): fraction of positives detected &
+  Does not describe the burden of false positives.\\\hline
+\textbf{Specificity} &
+  \(TN/(TN+FP)\): fraction of negatives rejected &
+  Does not tell you whether a positive prediction is trustworthy.\\\hline
+\textbf{Precision / NPV} &
+  Reliability of positive / negative predictions &
+  Depend on class prevalence as well as classifier behaviour.\\\hline
+\textbf{Balanced accuracy} &
+  Average of sensitivity and specificity &
+  Gives equal weight to classes, which may differ from actual decision costs.\\\hline
+\textbf{Youden’s \(J\)} &
+  Sensitivity + specificity \(-1\) &
+  Maximizing it is equivalent to maximizing balanced accuracy, not generally minimizing real-world cost.
+\end{comparison}
+
+\newpage
+\begin{comparison}
+\textbf{Measure} &
+  \textbf{What it tells you} &
+  \textbf{Main limitation}\\\hline
+\textbf{F1} &
+  Harmonic mean of precision and recall &
+  Ignores true negatives and is not a universal utility function.\\\hline
+\textbf{ROC-AUC} &
+  Ranking quality across thresholds &
+  Does not establish calibration or usefulness at the operating threshold.\\\hline
+\textbf{Precision-recall curve} &
+  Precision-recall trade-off &
+  Often revealing for rare positives; interpretation depends on prevalence.\\\hline
+\textbf{Log loss and Brier score} &
+  Quality of probabilistic predictions &
+  Reflect more than calibration alone; use calibration plots to inspect reliability directly.
+\end{comparison}
+AUC has the useful interpretation
+
+\vspace{8pt}\[ P(\text{positive score}>\text{negative score})+\tfrac12 P(\text{tie}). \]
+\vspace{6pt}The lecture’s concrete example is worth remembering:
+
+\begin{comparison}
+\textbf{Threshold} &
+  \textbf{Accuracy} &
+  \textbf{Recall of actual defaulters}\\\hline
+0.5 &
+  97.25\% &
+  24.3\%\\\hline
+0.2 &
+  96.27\% &
+  58.6\%
+\end{comparison}
+These are \textbf{training-set results}. They demonstrate that slightly lower accuracy can accompany a much larger fraction of important cases detected.
+
+With accurate conditional probabilities and zero cost for correct decisions, the optimal cost-based threshold is
+
+\vspace{8pt}\[ t^*=\frac{C_{\rm FP}}{C_{\rm FP}+C_{\rm FN}}. \]
+Choose and validate the threshold as part of the complete procedure. Do not repeatedly optimize it on the final test set.
+
+\vspace{6pt}\topic{Three qualifications should be written beside the corresponding slides.}
+\begin{itemize}
+\item \textbf{PDF page 57:} the divide-by-four example has a unit error. With \(\beta=0.0055\), the maximum local slope is \(0.001375\) probability units, \textbf{or 0.1375 percentage points per dollar}. The local linear approximation over \$100 is 13.75 percentage points; the exact finite change requires evaluating the logistic function.
+\item \textbf{PDF page 95:} the KNN flexibility parameter is the number of neighbours, not the number of classes.
+\item \textbf{PDF page 19:} least-squares minimization still exists when there are more parameters than observations. What generally fails is unique coefficient identification and the usual residual-variance-based inference. Regularization or additional structure is needed for a useful solution.
+\end{itemize}
+
+\newpage
+\topic{Linked references}
+The links below were included in the original chat summary. The lecture PDF is the primary source.
+
+\begingroup
+\fontsize{9.1bp}{13.1bp}\selectfont
+\urlstyle{same}\raggedright\def\UrlBreaks{\do\_}
+\setlength{\parskip}{4pt}
+\entry{1}{Data-leakage guidance}{https://scikit-learn.org/stable/common_pitfalls.html\#data-leakage}
+\entry{2}{WLS reference}{https://www.statsmodels.org/stable/generated/statsmodels.regression.linear_model.WLS.html}
+\entry{3}{Covariance reference}{https://www.statsmodels.org/stable/generated/statsmodels.regression.linear_model.RegressionResults.get_robustcov_results.html}
+\entry{4}{Linear-model reference}{https://scikit-learn.org/stable/modules/linear_model.html}
+\entry{5}{Firth reference}{https://cran.r-project.org/web/packages/logistf/logistf.pdf}
+\entry{6}{Naive-Bayes reference}{https://scikit-learn.org/stable/modules/naive_bayes.html}
+\entry{7}{Family reference}{https://stat.ethz.ch/R-manual/R-devel/library/stats/html/family.html}
+\entry{8}{Count-model reference}{https://stat.ethz.ch/CRAN/web/packages/pscl/vignettes/countreg.pdf}
+\endgroup
+\label{endnotes}
+\end{document}
+

@@ -1,0 +1,486 @@
+% !TeX program = pdflatex
+% Reconstructed from MFMLAI_4_summary.pdf. No external files required.
+% Compile twice with pdfLaTeX. Uses Latin Modern Sans throughout the text.
+\documentclass[11pt,a4paper]{article}
+\usepackage[left=54bp,textwidth=488bp,top=66bp,bottom=45bp,headheight=16bp,headsep=34bp,footskip=39bp]{geometry}
+\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}\usepackage{lmodern}
+\renewcommand{\familydefault}{\sfdefault}\input{glyphtounicode}\pdfgentounicode=1
+\usepackage{amsmath,amssymb,array,enumitem,fancyhdr}\usepackage[table]{xcolor}
+\usepackage{hyperref}
+\definecolor{navy}{HTML}{1B3958}
+\definecolor{teal}{HTML}{008889}
+\definecolor{slate}{HTML}{62758A}
+\definecolor{rulegray}{HTML}{B7CDDD}
+\hypersetup{colorlinks=true,urlcolor=teal,linkcolor=teal,
+  pdftitle={Nonlinear Models and Generalized Additive Models},
+  pdfauthor={Study summary prepared with Codex}}
+\pagestyle{fancy}
+\fancyhf{}
+\newcommand{\running}[1]{{\fontsize{7bp}{9bp}\selectfont\color{slate}#1}}
+\fancyhead[L]{\running{STATISTICAL LEARNING / SUMMARY 04}}
+\fancyhead[R]{\running{KEY POINTS \textperiodcentered{} ASSUMPTIONS \textperiodcentered{} PITFALLS}}
+\fancyfoot[L]{\running{Study notes 4 \enspace|\enspace MFMLAI\_4.pdf}}
+\fancyfoot[R]{\running{\thepage\ / \pageref*{endnotes}}}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrule}{\hbox to\headwidth{\color{rulegray}\leaders\hrule height .65bp\hfill}\vskip 6bp}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\tabcolsep}{5pt}
+\setlist{leftmargin=17pt,itemsep=3pt,topsep=3pt,parsep=0pt,partopsep=0pt}
+\definecolor{tablehead}{HTML}{E6F1F5}\definecolor{tableline}{HTML}{C3D4DF}\definecolor{ink}{HTML}{161616}
+\raggedbottom\setlength{\emergencystretch}{1em}
+\newcommand{\topic}[1]{\par\addvspace{8pt}{\fontsize{11.35bp}{16.2bp}\selectfont\bfseries\color{navy}#1\par}\nobreak}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\pages}[1]{{\fontsize{10.35bp}{14.78bp}\selectfont\itshape #1\par}}
+\newenvironment{comparison}{\par\vspace{5pt}\fontsize{9.95bp}{13.1bp}\selectfont\arrayrulecolor{tableline}\renewcommand{\arraystretch}{1.10}\begin{tabular}{P{105.6pt}P{147pt}P{\dimexpr\linewidth-282.6pt\relax}}\rowcolor{tablehead}}
+{\tabularnewline\hline\end{tabular}\par\vspace{6pt}}
+\newcommand{\entry}[3]{\par\hangindent=20pt\hypertarget{ref#1}{}\makebox[20pt][l]{[#1]}#2\newline\url{#3}\par}
+\begin{document}\setlength{\abovedisplayskip}{7pt}\setlength{\belowdisplayskip}{7pt}\color{ink}\raggedright\fontsize{10.85bp}{14.55bp}\selectfont
+{\small\bfseries\color{teal}STATISTICAL LEARNING / STUDY NOTES 4\par}
+\vspace{2pt}
+{\fontsize{21bp}{32.4bp}\selectfont\bfseries\color{navy}Nonlinear Models and Generalized Additive\newline Models\par}
+{\small\color{slate}Key points, assumptions and pitfalls\quad | \quad Source: MFMLAI\_4.pdf\par}
+\vspace{5pt}{\color{teal}\hrule height 1.2pt}\vspace{4pt}
+
+I read all \textbf{42 pages} of MFMLAI\_4.pdf. It covers \textbf{nonlinear regression, splines, local regression, generalized additive models, and their extensions}.
+
+The central idea is that \textbf{a model can be nonlinear in its predictors while remaining linear in its coefficients}. The important choices are the function space, how flexibility is controlled, and which interactions are permitted.
+
+Page references below use PDF page numbers, including the title page.
+
+\topic{1. Polynomial regression and basis-function regression - distinguish the curve from its parameterization.}
+\pages{Pages 3-7 and 11.}
+Polynomial regression models
+
+\[ \mathbb E[Y\mid X=x]=\beta_0+\beta_1x+\cdots+\beta_d x^d. \]
+It is a special case of basis-function regression:
+
+\[ f(x)=\beta_0+\sum_{j=1}^K\beta_j b_j(x). \]
+Once the basis functions are fixed, estimating the coefficients is an ordinary linear regression problem.
+
+\begin{itemize}
+\item \textbf{Working assumption:} The chosen function space approximates the relationship adequately over the relevant range.
+\item \textbf{Flexibility:} Controlled by polynomial degree or the number and type of basis functions.
+\item \textbf{Interpretation:} Usually interpret the fitted curve and its changes, rather than individual polynomial coefficients.
+\item \textbf{Main pitfall:} A polynomial imposes global structure. Changing the fit in one region can change it everywhere. High degrees can produce extreme boundary oscillations and unreliable extrapolation.
+\item \textbf{Numerical issue:} Raw powers can be strongly collinear. Orthogonal polynomials improve numerical conditioning while giving the same unpenalized fitted curve for the same polynomial space. They do not solve overfitting.
+\end{itemize}
+The degree can be selected by CV or comparisons of nested models. \textbf{Sequential ANOVA testing is not equivalent to optimizing prediction}, and ordinary tests assume the relevant model and error conditions; repeated selection also complicates subsequent inference.
+
+The lecture briefly mentions \textbf{Fourier bases} and \textbf{wavelets}. These provide oscillatory and localized multiscale representations, respectively. Their basis size, regularization, and boundary behavior still require decisions.
+
+
+\newpage
+\topic{2. Step functions - easy interpretation at the cost of information loss.}
+\pages{Pages 8-10.}
+Divide a continuous predictor into intervals and estimate a constant response within each interval.
+
+\begin{itemize}
+\item \textbf{Working assumption:} Within-interval variation can reasonably be ignored, or genuine thresholds make the intervals meaningful.
+\item \textbf{Strength:} Each coefficient describes an easily communicated difference between groups.
+\item \textbf{Pitfalls:} Cutpoints can be arbitrary; nearby observations on opposite sides receive different predictions, while distant observations within one interval receive the same prediction.
+\item \textbf{Information loss:} Binning can conceal trends and reduce predictive accuracy.
+\item \textbf{Identifiability:} With an intercept, omit one interval indicator; otherwise the indicators sum to the intercept column and create exact collinearity.
+\end{itemize}
+The same indicators can enter logistic regression, but coefficients then represent \textbf{log-odds differences}, not differences in mean response or probability.
+
+Treating the intervals as categories does \textbf{not} automatically impose an ordered or monotonic relationship.
+
+\topic{3. Piecewise polynomials, linear splines, cubic splines, and B-splines.}
+\pages{Pages 12-15 and 18-19.}
+Piecewise polynomials fit separate low-degree polynomials between knots. Splines connect these pieces using continuity constraints.
+
+\begin{comparison}
+\textbf{Method} &
+  \textbf{Continuity requirements} &
+  \textbf{Main implication}\\\hline
+\textbf{Unconstrained piecewise polynomial} &
+  None &
+  Can produce jumps at knots.\\\hline
+\textbf{Linear spline} &
+  Function is continuous &
+  Slopes can change abruptly.\\\hline
+\textbf{Cubic spline} &
+  Function, first derivative, and second derivative are continuous &
+  Smoothly changing slope and curvature.
+\end{comparison}
+With \(K\) distinct interior knots, an ordinary cubic spline has
+
+\[ 4(K+1)-3K=K+4 \]
+\vspace{9pt}parameters, including the intercept, assuming a full-rank design.
+
+One representation is
+
+\[ f(x)=\beta_0+\beta_1x+\beta_2x^2+\beta_3x^3+\sum_{k=1}^K\gamma_k(x-\xi_k)_+^3. \]
+\vspace{10pt}\textbf{B-splines} provide a more numerically convenient basis for the same spline space. A B-spline basis is not, by itself, a smoothing penalty or a different statistical objective.
+
+Remember:
+
+\begin{itemize}
+\item \textbf{Flexibility comes mainly from knots while polynomial degree stays low.}
+\end{itemize}
+
+\newpage
+\begin{itemize}
+\item Knot locations determine where flexibility is available.
+\item Quantile-based knots distribute them according to data density; they do not necessarily locate the regions of greatest curvature.
+\item Too many unpenalized knots can overfit; too few can miss important structure.
+\item Smoothness is an assumption. A smooth spline can obscure a genuine discontinuity.
+\item Basis coefficients usually have little direct scientific meaning; inspect the resulting function.
+\end{itemize}
+\topic{4. Natural cubic splines - stabilize boundaries by imposing linear tails.}
+\pages{Pages 16-19.}
+A natural cubic spline is cubic between knots and \textbf{linear beyond the boundary knots}.
+
+\begin{itemize}
+\item \textbf{Strength:} Reduces the unstable boundary behavior of unrestricted cubic splines.
+\item \textbf{Assumption:} A linear continuation near and beyond the boundaries is an acceptable restriction.
+\item \textbf{Pitfall:} More stable extrapolation is not necessarily accurate extrapolation. The data still provide little information outside their observed range.
+\end{itemize}
+For \(K\) interior knots and fixed boundary knots, the function space has \(K+2\) \textbf{dimensions including the constant}, or \(K+1\) nonconstant basis functions when the intercept is separate.
+
+This explains the lecture’s example: three interior knots give \textbf{five total coefficients}, although the spline term is described as having four degrees of freedom.
+
+\textbf{Always check whether reported spline degrees of freedom include the intercept.}
+
+\topic{5. Smoothing splines - penalize curvature instead of selecting a small knot set.}
+\pages{Pages 20-24.}
+A smoothing spline minimizes
+
+\[ \sum_{i=1}^n\bigl(y_i-f(x_i)\bigr)^2+\lambda\int[f''(t)]^2\,dt. \]
+The penalty measures \textbf{integrated squared curvature}. It penalizes changes in slope, not the slope itself.
+
+\begin{itemize}
+\item \textbf{Working assumption:} The underlying relationship is sufficiently smooth for this curvature penalty to be useful.
+\item \textbf{Small \(\lambda\):} Flexible, potentially noisy fit.
+\item \textbf{Large \(\lambda\):} Smoother fit.
+\item \textbf{As \(\lambda\to\infty\):} The fit approaches the OLS straight line, because linear functions have zero curvature penalty.
+\end{itemize}
+For positive \(\lambda\), the solution is a natural cubic spline with knots at the distinct observed predictor values.
+
+Two qualifications matter:
+
+\begin{itemize}
+\item With distinct \(x_i\), the usual smoothing-spline limit as \(\lambda\downarrow 0\) interpolates the observations. At \textbf{exactly} \(\lambda=0\), unrestricted RSS minimization alone does not uniquely determine the function between observations.
+\item If several observations share an \(x\)-value but have different responses, one function cannot interpolate them all. The unpenalized limit fits their mean at that location.
+\end{itemize}
+
+\newpage
+For fixed \(\lambda\),
+
+\[ \hat{\mathbf f}=S_\lambda\mathbf y,\qquad \mathrm{EDF}=\operatorname{tr}(S_\lambda). \]
+\vspace{8pt}The maximum EDF depends on the number of distinct predictor values; the limiting straight-line fit has two degrees of freedom.
+
+The LOOCV shortcut is
+
+\[ \mathrm{CV}(\lambda)=\frac1n\sum_i\left[\frac{y_i-\hat f_\lambda(x_i)}{1-(S_\lambda)_{ii}}\right]^2. \]
+\vspace{8pt}\textbf{GCV} replaces individual diagonal entries by their average, \(\mathrm{EDF}/n\). It is an approximation, particularly relevant when leverage varies substantially.
+
+\topic{6. Penalized regression splines, P-splines, and REML - separate capacity from smoothing.}
+\pages{Pages 24-25.}
+A penalized regression spline uses a finite basis:
+
+\[ f(x)=\sum_{j=1}^k\beta_j b_j(x), \]
+and minimizes an objective such as
+
+\[ \mathrm{RSS}+\lambda\beta^\top P\beta. \]
+\vspace{8pt}\textbf{P-splines} combine B-spline bases with penalties on differences between neighboring coefficients.
+
+The essential distinction is:
+
+\begin{itemize}
+\item \textbf{Basis dimension \(k\):} Determines which shapes the model can represent.
+\item \textbf{Penalty strength \(\lambda\):} Determines how much of that available flexibility is used.
+\end{itemize}
+A large smoothing parameter cannot repair a basis that is too small to represent the signal. Conversely, a large basis does not necessarily overfit if the penalty is effective. Check residual structure and sensitivity to increasing \(k\); \texttt{mgcv} provides specific basis-dimension diagnostics. \href{https://stat.ethz.ch/R-manual/R-devel/library/mgcv/html/choose.k.html}{Basis-dimension documentation\,\textsuperscript{[1]}}
+
+\textbf{REML and mixed-model interpretation:} After separating penalized and unpenalized components, spline coefficients can be represented through random effects. Smoothing parameters then correspond to variance ratios, subject to the parameterization.
+
+\textbf{Bayesian interpretation:} A suitable prior on the function or its coefficients gives a related smoothing estimate and uncertainty calculation.
+
+Pitfalls:
+
+\begin{itemize}
+\item The penalty matrix and basis must be interpreted together.
+\item Difference penalties and integrated derivative penalties are related constructions, not universally identical.
+\item REML selects smoothness under a statistical model; it is not an independent assessment of predictive performance.
+\end{itemize}
+
+\newpage
+\begin{itemize}
+\item Ordinary curvature penalties leave some functions unpenalized, often constant and linear components. Strong smoothing therefore does \textbf{not} automatically remove a predictor.
+\end{itemize}
+\topic{7. Local regression, Nadaraya-Watson, LOWESS, and LOESS.}
+\pages{Pages 26-30.}
+At a target \(x_0\), fit a low-degree polynomial using nearby observations with distance-dependent weights. For local linear regression:
+
+\[ (\hat a,\hat b)=\arg\min_{a,b}\sum_i w_i(x_0)\,[y_i-a-b(x_i-x_0)]^2,\qquad \hat f(x_0)=\hat a. \]
+\begin{comparison}
+\textbf{Method} &
+  \textbf{Local fit} &
+  \textbf{Key point}\\\hline
+\textbf{Nadaraya-Watson} &
+  Constant; a kernel-weighted mean &
+  Simple, but susceptible to boundary bias.\\\hline
+\textbf{Local linear regression} &
+  Straight line &
+  Often improves boundary behavior by accommodating local slope.\\\hline
+\textbf{Local quadratic regression} &
+  Quadratic &
+  Captures local curvature but needs more information and can increase variance.\\\hline
+\textbf{Robust LOWESS} &
+  Local fits with residual-based reweighting &
+  Downweights large residuals as well as distant observations.\\\hline
+\textbf{LOESS} &
+  Local polynomial surfaces, potentially with several predictors &
+  Generalizes local fitting; robustness depends on the fitting options.
+\end{comparison}
+\textbf{Working assumption:} Nearby observations contain information about a locally smooth relationship.
+
+\textbf{Main tuning parameter:} The bandwidth or span. A smaller neighborhood increases locality and variance; a larger neighborhood smooths more and can miss structure.
+
+Pitfalls:
+
+\begin{itemize}
+\item Sparse regions and boundaries provide fewer useful neighbors.
+\item Local designs can become poorly conditioned or lack enough distinct predictor values.
+\item Distances depend on predictor scaling in multiple dimensions.
+\item High-dimensional neighborhoods become sparse - the curse of dimensionality.
+\item Extrapolation is weakly supported.
+\item Using all observations does not necessarily reproduce global OLS, because weights can still change with the target location.
+\end{itemize}
+\textbf{LOESS is not automatically robust to response outliers.} For example, R’s default fits use weighted least squares; its robust option adds residual-based reweighting. \href{https://stat.ethz.ch/R-manual/R-devel/library/stats/html/loess.html}{LOESS documentation\,\textsuperscript{[2]}}
+
+
+\newpage
+\topic{8. Varying-coefficient models - allow an effect to change with context.}
+\pages{Page 30.}
+A typical model is
+
+\[ \mathbb E[Y\mid X,t]=\beta_0(t)+\sum_j\beta_j(t)X_j. \]
+The effect of a predictor can vary smoothly with time or another contextual variable.
+
+\begin{itemize}
+\item \textbf{Working assumption:} Coefficients change in a sufficiently smooth, estimable way.
+\item \textbf{Strength:} Captures changing relationships while retaining a recognizable regression structure.
+\item \textbf{Pitfalls:} There must be enough local information to distinguish the predictor effects. Local collinearity and sparse observations can destabilize the coefficient curves.
+\item \textbf{For forecasting:} Training and validation must respect time. A retrospective smoother using future observations is not a valid real-time forecasting procedure.
+\end{itemize}
+A varying coefficient such as \(\beta_1(t)X_1\) represents an interaction between \(t\) and \(X_1\).
+
+\topic{9. Generalized additive models and backfitting - flexible effects under an additive structure.}
+\pages{Pages 31-35.}
+A GAM models
+
+\[ g(\mathbb E[Y\mid X])=\beta_0+\sum_{j=1}^p f_j(X_j), \]
+where \(g\) is a link function.
+
+\begin{itemize}
+\item With the identity link, effects add on the mean-response scale.
+\item With a logit link, they add on the log-odds scale.
+\item Each term can use a different representation: a smooth, a linear effect, or categorical indicators.
+\end{itemize}
+\textbf{Main structural assumption:} The predictor effects are additive \textbf{on the link scale}, unless interactions are included explicitly.
+
+\textbf{Fitting methods:}
+
+\begin{itemize}
+\item \textbf{Fixed unpenalized bases:} Fit the combined design using ordinary regression or a GLM.
+\item \textbf{Backfitting:} Repeatedly update each function by smoothing the partial residuals left after subtracting the other functions.
+\item \textbf{Joint penalized fitting:} Estimate basis coefficients together, using penalties; non-Gaussian models commonly use penalized iteratively reweighted least squares.
+\end{itemize}
+Backfitting is an algorithm for estimating an additive model, not a separate model family.
+
+
+\newpage
+\textbf{Identifiability matters:} A constant could otherwise be shifted freely between the intercept and smooth terms. Constraints such as
+
+\[ \sum_i f_j(x_{ij})=0 \]
+make the decomposition identifiable. Consequently, a plotted smooth is generally a \textbf{centered contribution}, not the complete predicted response. \href{https://stat.ethz.ch/R-manual/R-devel/library/mgcv/html/identifiability.html}{GAM identifiability documentation\,\textsuperscript{[3]}}
+
+Other pitfalls:
+
+\begin{itemize}
+\item Additivity can miss important interactions.
+\item Nonlinear dependence among predictors can produce \textbf{concurvity}: one smooth effect can be approximated by others, making individual components unstable even when predictions remain useful.
+\item “Holding other predictors fixed” may describe combinations scarcely represented in the data.
+\item Interpretability does not establish causality.
+\end{itemize}
+\topic{10. Thin-plate splines and tensor-product smooths - model interactions deliberately.}
+\pages{Page 36.}
+A bivariate term \(f_{12}(X_1,X_2)\) allows one predictor’s effect to depend on the other.
+
+\begin{comparison}
+\textbf{Method} &
+  \textbf{Main construction} &
+  \textbf{Assumption or pitfall}\\\hline
+\textbf{Thin-plate spline} &
+  Penalize multidimensional roughness with rotationally symmetric treatment of directions &
+  Appropriate when the chosen coordinate scaling makes isotropic smoothness reasonable.\\\hline
+\textbf{Tensor-product smooth} &
+  Combine marginal bases with separate directional penalties &
+  Useful when predictors have different units or require different amounts of smoothing; basis size grows quickly with dimension.
+\end{comparison}
+Shared cautions:
+
+\begin{itemize}
+\item Same units alone do not establish that isotropic smoothing is appropriate.
+\item Interactions need observations spread across the joint predictor space.
+\item Distinguish main effects from interaction effects to avoid redundant or ambiguous decompositions.
+\item A tensor-product basis does not eliminate the curse of dimensionality.
+\end{itemize}
+In \texttt{mgcv}, \texttt{te()} specifies a full tensor-product smooth, while \texttt{ti()} is designed for an interaction when main effects and relevant lower-order terms are already included. \href{https://stat.ethz.ch/R-manual/R-devel/library/mgcv/html/te.html}{Tensor-product documentation\,\textsuperscript{[4]}}
+
+\topic{11. MARS - adaptively select knots, variables, and interactions.}
+\pages{Page 37.}
+Multivariate adaptive regression splines use hinge functions such as
+
+\[ (x-t)_+=\max(x-t,0),\qquad (t-x)_+=\max(t-x,0). \]
+A forward stage adds useful basis terms; a backward stage removes unnecessary terms. Products of hinge functions introduce interactions.
+
+
+\newpage
+\begin{itemize}
+\item \textbf{Working assumption:} A relatively compact collection of piecewise-polynomial terms describes the response adequately.
+\item \textbf{Strength:} Learns useful knot locations and variable combinations.
+\item \textbf{Complexity controls:} Number of terms, interaction order, and pruning.
+\item \textbf{Pitfalls:} Greedy search need not find the best model. Correlated predictors can substitute for one another, making the selected representation unstable.
+\item \textbf{Smoothness:} Hinge-based fits are continuous but can have abrupt slope changes.
+\item \textbf{Evaluation:} The GCV pruning score is a selection criterion, not an untouched test result.
+\end{itemize}
+Because the basis itself is selected using the response, ordinary fixed-design coefficient inference does not automatically account for the search.
+
+\vspace{-4pt}\topic{12. Logistic polynomial models, logistic spline models, and logistic GAMs.}
+\pages{Pages 6, 9, 17, and 38-39.}
+The same representations can model binary responses:
+
+\[ \operatorname{logit}p(X)=\beta_0+\sum_j f_j(X_j). \]
+\begin{itemize}
+\item \textbf{Assumptions:} A suitable Bernoulli/binomial response model, appropriate dependence handling, and an adequate functional form for the log odds.
+\item \textbf{Interpretation:} The terms add on the logit scale. Their effects on probability depend on the other predictor contributions.
+\item \textbf{Uncertainty:} Construct intervals on the logit scale and transform their endpoints to probabilities.
+\item \textbf{Rare events:} A large total sample can still contain little information about the positive outcome. The lecture’s example has only 79 high-wage cases among 3,000 observations.
+\end{itemize}
+\textbf{The separation example deserves particular care.} A category with no positive outcomes can drive its unpenalized coefficient toward \(-\infty\); the finite maximum-likelihood estimate then does not exist.
+
+The lecture removes that category. \textbf{Removing a group changes the modeled population and leaves that group without a fitted assessment; it is not a general remedy for separation.}
+
+Alternatives include suitable penalties or proper priors covering the separating coefficients. For finite-basis logistic models, bias-reduced approaches such as Firth’s method can provide finite estimates under standard conditions. Penalizing only the smooth terms will not necessarily fix separation in an unpenalized categorical term. \href{https://stat.ethz.ch/CRAN/web/packages/detectseparation/vignettes/separation.html}{Separation and bias-reduction documentation\,\textsuperscript{[5]}}
+
+\vspace{-4pt}\topic{13. GAMLSS - model the conditional distribution beyond its mean.}
+\pages{Page 40.}
+Generalized additive models for location, scale, and shape allow several distribution parameters to depend on predictors:
+
+\[ g_\mu(\mu_i)=\eta_{\mu,i},\qquad g_\sigma(\sigma_i)=\eta_{\sigma,i}, \]
+with additional predictors for shape parameters where appropriate.
+
+\begin{itemize}
+\item \textbf{Strength:} Can represent changing spread, skewness, or tail behavior.
+\end{itemize}
+
+\newpage
+\begin{itemize}
+\item \textbf{Assumptions:} The chosen response distribution and its parameter-specific predictors adequately describe the conditional distribution.
+\item \textbf{Pitfalls:} Extra flexibility increases data requirements and can make parameters difficult to distinguish. A good mean fit does not demonstrate good distributional fit.
+\item \textbf{Evaluation:} Check distributional predictions and calibration, not only mean squared error.
+\end{itemize}
+A qualification to the lecture: \textbf{“location” need not mean the arithmetic mean, and “scale” need not equal the standard deviation.} Their meanings depend on the family. For example, one GAMLSS lognormal parameterization uses \(\mu\) as the median. \href{https://gamlss-dev.r-universe.dev/gamlss.dist/doc/manual.html}{GAMLSS distribution documentation\,\textsuperscript{[6]}}
+
+\topic{14. Shape-constrained and sparse additive models.}
+\pages{Page 40.}
+These impose different kinds of structure.
+
+\begin{comparison}
+\textbf{Method} &
+  \textbf{Purpose} &
+  \textbf{Main assumption and pitfall}\\\hline
+\textbf{Shape-constrained additive model} &
+  Require a function to be monotonic, convex, or otherwise constrained &
+  The restriction must be scientifically defensible over the modeled domain. An incorrect constraint creates systematic bias.\\\hline
+\textbf{Sparse additive model} &
+  Remove entire predictor functions &
+  Useful when relatively few predictors matter; correlated predictors can make selection unstable, and predictive selection does not prove scientific irrelevance.
+\end{comparison}
+Two points are easy to miss:
+
+\begin{itemize}
+\item A smooth function is not necessarily monotonic.
+\item Ordinary smoothness penalties often leave linear components unpenalized. Removing a whole term requires a penalty that also addresses that unpenalized component.
+\end{itemize}
+The \texttt{mgcv} option \texttt{select=TRUE} adds penalties enabling term removal. It is related in purpose to sparse additive modeling, but should not be treated as identical to every lasso-style function-selection procedure. \href{https://stat.ethz.ch/R-manual/R-patched/library/mgcv/html/gam.html}{GAM selection documentation\,\textsuperscript{[7]}}
+
+\vspace{-4pt}\topic{15. Explainable boosting machines and neural additive models.}
+\pages{Page 41.}
+Both retain an additive prediction structure while using more flexible learners for the individual functions.
+
+\textbf{Explainable boosting machines (EBMs)} learn feature functions using boosted trees and can include selected pairwise interactions.
+
+\begin{itemize}
+\item \textbf{Strength:} Flexible, directly inspectable contributions to the model’s predictions.
+\item \textbf{Assumption:} Main effects and the included interactions capture the important structure.
+\item \textbf{Pitfalls:} Omitted higher-order interactions, sparse regions, correlated-feature attribution, and unsupported extrapolation remain problems.
+\item A graph faithfully explaining the model does not establish that the model learned the correct causal relationship. \href{https://interpret.ml/docs/ebm.html}{InterpretML documentation\,\textsuperscript{[8]}}
+\end{itemize}
+
+\newpage
+\textbf{Neural additive models (NAMs)} represent each feature function with a neural network and combine their outputs additively.
+
+\begin{itemize}
+\item \textbf{Strength:} Flexible univariate functions with an inspectable additive decomposition.
+\item \textbf{Assumption:} The permitted additive structure is adequate.
+\item \textbf{Pitfalls:} Neural capacity can overfit; regularization and validation remain necessary. The basic model does not gain arbitrary interactions merely by using neural networks.
+\item Different fits can allocate effects differently when predictors are dependent. \href{https://arxiv.org/abs/2004.13912}{Original NAM paper\,\textsuperscript{[9]}}
+\end{itemize}
+The lecture’s asthma example illustrates a general lesson: transparency can expose an unexpected association, but explaining its cause requires understanding how the data were generated.
+
+\topic{16. Confidence bands and validation - the fitted curve is only part of the result.}
+\pages{Pages 4-5, 18, 23-25, and throughout the GAM examples.}
+For a fixed basis, if
+
+\[ \hat f(x_0)=b(x_0)^\top\hat\beta, \]
+\vspace{-6pt}then
+
+\[ \widehat{\mathrm{Var}}\Bigl[\hat f(x_0)\Bigr]=b(x_0)^\top\widehat{\mathrm{Cov}}(\hat\beta)b(x_0). \]
+\vspace{9pt}The covariance terms matter; adding individual coefficient variances is insufficient.
+
+Keep these distinctions clear:
+
+\begin{itemize}
+\item \textbf{Pointwise interval:} Uncertainty at one specified predictor value.
+\item \textbf{Simultaneous band:} Coverage for an entire curve over a specified domain.
+\item \textbf{Prediction interval:} Uncertainty for a new outcome, including its individual variation.
+\item \textbf{Conditional smoothing interval:} Often treats the selected smoothing parameters as fixed.
+\end{itemize}
+Some GAM software can incorporate an approximation to smoothing-parameter uncertainty; it is not always included by default. \href{https://stat.ethz.ch/R-manual/R-devel/library/mgcv/html/predict.gam.html}{GAM prediction documentation\,\textsuperscript{[10]}}
+
+\vspace{4pt}Across these methods:
+
+\begin{itemize}
+\item Classical regression standard errors require appropriate error assumptions; nonlinear bases do not remove heteroskedasticity or dependence.
+\item Selecting degrees, knots, spans, penalties, or interactions introduces additional uncertainty.
+\item Repeat learned transformations and selection within the relevant CV training folds.
+\item Inspect boundaries and sparsely observed regions, where smooth-looking curves can hide substantial uncertainty.
+\item On the observational Wage data, an age curve describes a conditional association across people. It does not directly describe one person’s lifetime wage trajectory or a causal effect.
+\end{itemize}
+
+\newpage
+\topic{Linked references}
+The links below were included in the original chat summary. The lecture PDF is the primary source.
+
+\begingroup
+\fontsize{9.1bp}{13.1bp}\selectfont\urlstyle{same}\raggedright
+\setlength{\parskip}{3pt}
+\entry{1}{Basis-dimension documentation}{https://stat.ethz.ch/R-manual/R-devel/library/mgcv/html/choose.k.html}
+\entry{2}{LOESS documentation}{https://stat.ethz.ch/R-manual/R-devel/library/stats/html/loess.html}
+\entry{3}{GAM identifiability documentation}{https://stat.ethz.ch/R-manual/R-devel/library/mgcv/html/identifiability.html}
+\entry{4}{Tensor-product documentation}{https://stat.ethz.ch/R-manual/R-devel/library/mgcv/html/te.html}
+\entry{5}{Separation and bias-reduction documentation}{https://stat.ethz.ch/CRAN/web/packages/detectseparation/vignettes/separation.html}
+\entry{6}{GAMLSS distribution documentation}{https://gamlss-dev.r-universe.dev/gamlss.dist/doc/manual.html}
+\entry{7}{GAM selection documentation}{https://stat.ethz.ch/R-manual/R-patched/library/mgcv/html/gam.html}
+\entry{8}{InterpretML documentation}{https://interpret.ml/docs/ebm.html}
+\entry{9}{Original NAM paper}{https://arxiv.org/abs/2004.13912}
+\entry{10}{GAM prediction documentation}{https://stat.ethz.ch/R-manual/R-devel/library/mgcv/html/predict.gam.html}
+\endgroup
+\label{endnotes}
+\end{document}
+

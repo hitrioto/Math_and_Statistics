@@ -1,0 +1,657 @@
+% !TeX program = pdflatex
+% Support Vector Machines, Extensions of LDA and Unsupervised Learning. Reconstructed from the Lecture 6 study notes.
+% Compile twice with pdfLaTeX. Uses Latin Modern Sans throughout the text.
+\documentclass[11pt,a4paper]{article}
+\usepackage[left=54bp,textwidth=488bp,top=66bp,bottom=45bp,headheight=16bp,headsep=34bp,footskip=39bp]{geometry}
+\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}\usepackage{lmodern}
+\renewcommand{\familydefault}{\sfdefault}\input{glyphtounicode}\pdfgentounicode=1
+\usepackage{amsmath,amssymb,array,fancyhdr}
+\usepackage[table]{xcolor}
+\usepackage{hyperref}
+\definecolor{navy}{HTML}{1B3958}
+\definecolor{teal}{HTML}{008889}
+\definecolor{slate}{HTML}{62758A}
+\definecolor{rulegray}{HTML}{B7CDDD}
+\definecolor{tablehead}{HTML}{E6F1F5}
+\definecolor{tableline}{HTML}{C3D4DF}
+\definecolor{ink}{HTML}{161616}
+\hypersetup{colorlinks=true,urlcolor=teal,linkcolor=teal,
+  pdftitle={Support Vector Machines, Extensions of LDA and Unsupervised Learning | Statistical Learning – Study Notes 6}}
+\pagestyle{fancy}
+\fancyhf{}
+\newcommand{\running}[1]{{\fontsize{7bp}{9bp}\selectfont\color{slate}#1}}
+\fancyhead[L]{\running{STATISTICAL LEARNING / SUMMARY 06}}
+\fancyhead[R]{\running{KEY POINTS \textperiodcentered{} ASSUMPTIONS \textperiodcentered{} PITFALLS}}
+\fancyfoot[L]{\running{Study notes 6 \enspace|\enspace MFMLAI\_6.pdf}}
+\fancyfoot[R]{\running{\thepage\ / \pageref*{endnotes}}}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrule}{\hbox to\headwidth{\color{rulegray}\leaders\hrule height .65bp\hfill}\vskip 6bp}
+\newcommand{\bodyfont}{\fontsize{10.85bp}{15.255bp}\selectfont}
+\setlength{\parindent}{0pt}
+\setlength{\tabcolsep}{6bp}
+\setlength{\arrayrulewidth}{.45bp}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{\dimexpr#1bp-2\tabcolsep\relax}}
+\newenvironment{comparison}[1]{\par\begingroup\fontsize{10.2bp}{14.58bp}\selectfont
+  \arrayrulecolor{tableline}\renewcommand{\arraystretch}{1.32}\begin{tabular}{#1}\rowcolor{tablehead}}
+  {\end{tabular}\endgroup\par\vspace{3bp}}
+\newcommand{\thcell}[1]{\textcolor{navy}{\textbf{#1}}}
+\newcommand{\topic}[1]{\par\pdfbookmark[1]{#1}{topic\thetopic}\stepcounter{topic}%
+  {\color{navy}\fontsize{11.35bp}{16.2bp}\selectfont\bfseries #1\par}\nobreak\vspace{-2bp}}
+\newcounter{topic}
+\newcommand{\slides}[1]{{\fontsize{10.35bp}{14.78bp}\selectfont\itshape #1\par}}
+\newcommand{\point}[1]{\par\hangindent=15bp\makebox[15bp][r]{\textbullet{}\hspace{6bp}}#1\par\vspace{-2bp}}
+\newcommand{\formula}[1]{\par{\centering\fontsize{12bp}{16.6bp}\selectfont \(#1\)\par}\vspace{2bp}}
+\newcommand{\entry}[3]{\par\hangindent=18bp [#1]\enspace #2\newline\url{#3}\par}
+\newcommand{\newnotespage}{\newpage\bodyfont\setlength{\parskip}{9.5bp}}
+\begin{document}
+\color{ink}\raggedright\raggedbottom
+\bodyfont\setlength{\parskip}{9.5bp}
+{\color{teal}\fontsize{10bp}{13.5bp}\selectfont\bfseries STATISTICAL LEARNING / STUDY NOTES 6\par}
+{\color{navy}\fontsize{21bp}{32.4bp}\selectfont\bfseries Support Vector Machines, Extensions of LDA and\\ Unsupervised Learning\par}
+\vspace{-5bp}
+{\color{slate}\fontsize{10bp}{13.5bp}\selectfont Key points, assumptions and pitfalls\quad | \quad Source: MFMLAI\_6.pdf\par}
+\vspace{5bp}{\color{teal}\hrule height 1.2bp}\vspace{5bp}
+\textbf{What should count as close?} A support vector machine measures distance to a decision boundary. Discriminant analysis compares a point with class prototypes. Without labels, the choice of distance can determine which groups appear in the first place.
+
+Page references use the 105 PDF pages, including the title slide. The examples below follow the lecture’s notation unless a different convention is stated.
+
+\topic{1. The separating hyperplane and its margin}
+\slides{Pages 1–6. See [1].}
+With labels \(y_i\) equal to \(-1\) or +1, let f(x) = \(x^{\mathsf T}\beta\) + b. Predict the sign of f(x). The equation f(x) = 0 defines the boundary, and \(\beta\) points toward the positive side. Multiplying both \(\beta\) and b by the same positive constant leaves all decisions unchanged.
+
+\formula{\text{Signed distance} = f(x) / \Vert \beta \Vert,\qquad \text{signed margin for case }i = y_i f(x_i) / \Vert \beta \Vert.}
+For separable data, fix the scale by setting the smallest training value of \(y_i f(x_i)\) to 1. The closest observations then lie 1/\(\Vert \beta \Vert\) from the boundary. The \textbf{full width} between the two supporting planes f = \(\pm 1\) is 2/\(\Vert \beta \Vert\). Maximizing it amounts to minimizing \(\tfrac12\Vert \beta \Vert ^2\) subject to \(y_i f(x_i)\) \(\ge\) 1 for every i.
+
+\textbf{Soft margins.} Overlapping classes require some violations. Relative slack \(\xi_i\) measures the shortfall in units of the half-margin. The resulting convex quadratic program is
+
+\formula{\text{Minimize }\tfrac12\Vert \beta \Vert ^2 + C \sum_i \xi_i\qquad \text{subject to}\qquad \xi_i \ge  0,\qquad y_i f(x_i) \ge  1 - \xi_i.}
+\begin{comparison}{P{105}P{154}P{229}}
+\thcell{Minimum slack} &
+  \thcell{Position} &
+  \thcell{What the classifier does} \\ \hline
+\textbf{\(\xi\) = 0} &
+  On or beyond its own margin &
+  Classifies correctly. \\ \hline
+\textbf{0 \(<\) \(\xi\) \(<\) 1} &
+  Inside the margin &
+  Still classifies correctly. \\ \hline
+\textbf{\(\xi\) = 1} &
+  On the decision boundary &
+  Needs a tie rule. \\ \hline
+\textbf{\(\xi\) \(>\) 1} &
+  Across the boundary &
+  Misclassifies the point. \\ \hline
+\end{comparison}
+\textbf{Check the convention for C.} Here C is a cost. Increasing it makes violations more expensive and generally narrows the margin. In the budget formulation \(\sum\) \(\xi_i\) \(\le\) B, increasing B permits more violations. ISLP calls that budget C. Directions reverse because the two parameters enter different problems.
+
+
+\newnotespage
+\topic{2. Why only support vectors appear in the fitted rule}
+\slides{Pages 7–13.}
+Introduce multipliers \(\alpha_i\) for the margin constraints and \(\mu_i\) for nonnegative slack. Write \(z_i\) = \(y_i f(x_i)\). Subtracting the weighted constraints from the objective gives the Lagrangian
+
+\formula{\mathcal L = \tfrac12\Vert \beta \Vert ^2 + C \sum_i \xi_i - \sum_i \alpha_i (z_i - 1 + \xi_i) - \sum_i \mu_i \xi_i.}
+Setting its derivatives with respect to \(\beta\), b and each \(\xi_i\) to zero gives three relationships.
+
+\formula{\beta  = \sum_i \alpha_i y_i x_i,\qquad \sum_i \alpha_i y_i = 0,\qquad \alpha_i + \mu_i = C.}
+Substitution leaves the \textbf{dual problem}. Choose 0 \(\le\) \(\alpha_i\) \(\le\) C with \(\sum_i \alpha_i y_i=0\) to maximize
+
+\formula{\sum_i \alpha_i - \tfrac12 \sum_{i,j} \alpha_i \alpha_j y_i y_j \langle x_i, x_j\rangle.}
+Two consequences matter. The data enter through inner products, which makes the kernel construction possible. Also, a point can contribute to \(\beta\) only when its multiplier is positive.
+
+\textbf{Complementary slackness} gives \(\alpha_i\)(\(z_i\) \(-\) 1 + \(\xi_i\)) = 0 and (C \(-\) \(\alpha_i\))\(\xi_i\) = 0. Read these conditions together.
+
+\begin{comparison}{P{105}P{154}P{229}}
+\thcell{Case} &
+  \thcell{Multiplier} &
+  \thcell{Role in the solution} \\ \hline
+\textbf{\(z_i\) \(>\) 1} &
+  \(\alpha_i\) = 0 &
+  The constraint is inactive. This case contributes nothing to \(\beta\). \\ \hline
+\textbf{0 \(<\) \(\alpha_i\) \(<\) C} &
+  Interior multiplier &
+  Slack is zero and \(z_i\) = 1. This case fixes the intercept. \\ \hline
+\textbf{\(z_i\) \(<\) 1} &
+  \(\alpha_i\) = C &
+  The observation pays for positive slack, even if its label is predicted correctly. \\ \hline
+\end{comparison}
+A point exactly at \(z_i\) = 1 can also have a multiplier at an endpoint. \textbf{Support vectors} are identified by \(\alpha_i\) \(>\) 0. For an interior multiplier, b = \(y_i\) \(-\) \(x_i^{\mathsf T}\beta\). Average over such cases for numerical stability.
+
+\textbf{Leave-one-out bound.} With fixed settings and a stable choice of solution, removing a non-support vector leaves the solution feasible and optimal. The fraction of support vectors therefore bounds leave-one-out error from above. This bound can be much too loose to tune C.
+
+\textbf{Gaussian mixtures.} Each class has 100 observations drawn from ten equally weighted Gaussian components. Changing C from 10,000 to 0.01 widens the margin and increases the support fraction from about 62\% to 85\%. Both linear fits have test error around 29–30\%, well above the known Bayes error of 21\%. Changing the margin cannot bend a straight boundary.
+
+
+\newnotespage
+\topic{3. Kernels change the geometry of the classifier}
+\slides{Pages 14–18 and 26–29.}
+Replace x by a vector of basis functions h(x). A hyperplane in this expanded space can trace a curved boundary in the original coordinates. The dual only needs \(K(x,u)=h(x)^{\mathsf T}h(u)\). Prediction uses the same inner products.
+
+\formula{f(x) = b + \sum_{i\text{ in SV}} \alpha_i y_i K(x, x_i).}
+Here SV denotes the set of support vectors. A \textbf{valid kernel} is symmetric and positive semidefinite. For every finite sample, its Gram matrix K must satisfy \(a^{\mathsf T}Ka\) \(\ge\) 0 for every real vector a. This is stronger than requiring a large similarity for nearby points. It also permits kernels for strings and graphs.
+
+\begin{comparison}{P{105}P{154}P{229}}
+\thcell{Kernel} &
+  \thcell{Definition} &
+  \thcell{Interpretation} \\ \hline
+\textbf{Linear} &
+  \(x^{\mathsf T}u\) &
+  A hyperplane in the original features. Useful with many predictors. \\ \hline
+\textbf{Polynomial} &
+  \((1 + x^{\mathsf T}u)^d\) &
+  Includes powers and interactions through integer degree d. \\ \hline
+\textbf{Radial basis (RBF)} &
+  \(\exp(-\gamma\Vert x-u\Vert^2)\) &
+  Influence decays with distance. Large \(\gamma\) makes the fit local. \\ \hline
+\textbf{Sigmoid} &
+  tanh(\(\kappa_1x^{\mathsf T}u\) + \(\kappa_2\)) &
+  Some parameter choices violate positive semidefiniteness. \\ \hline
+\end{comparison}
+\textbf{Worked expansion.} With two inputs, the degree-two kernel equals the inner product of two six-dimensional vectors of the form
+
+\formula{h(x) = (1, \sqrt2 x_1, \sqrt2 x_2, x_1^2, x_2^2, \sqrt2 x_1x_2).}
+The \(\sqrt2\) factors give the correct cross terms when  \((1+x^{\mathsf T}u)^2\) is expanded. Computing one kernel value avoids forming these coordinates. For the RBF kernel the corresponding expansion can be infinite.
+
+\textbf{C and \(\gamma\) answer different questions.} The RBF similarity falls to 1/e at distance 1/\(\sqrt{\gamma}\). Increasing \(\gamma\) shrinks this neighborhood. Increasing C makes violations more expensive. A very local kernel combined with a high cost can fit isolated mislabeled points.
+
+In the Gaussian mixture example, at C = 1 the degree-four polynomial gives error 0.245 and the RBF with \(\gamma\) = 1 gives 0.218, close to 0.210 for Bayes. The lecture illustrates the curves with near-optimal settings. Select settings by validation before estimating final performance.
+
+\textbf{Regularization path.} For a fixed kernel, use \(\lambda\) = 1/C and rescale multipliers to \(\alpha_i\)/C in [0, 1]. Their paths are piecewise linear in \(\lambda\). Breakpoints occur as observations enter or leave the margin. This can save repeated fits along one path. Changing \(\gamma\) changes the kernel itself.
+
+
+\newnotespage
+\topic{4. Hinge loss, the Bayes rule and probability estimates}
+\slides{Pages 19–25.}
+At the optimum, each slack is the smallest feasible value, max(0, 1 \(-\) \(z_i\)). Substitute it into the primal objective and divide by C. With a \textbf{sum} of losses, the equivalent penalty coefficient is \(\lambda\) = 1/C.
+
+\formula{\text{Minimize }\sum_i \max(0, 1 - y_i f(x_i)) + (\lambda /2) \Vert \beta \Vert ^2.}
+The intercept is unpenalized. If loss is averaged over N observations instead, the corresponding coefficient is 1/(NC). Check this normalization before comparing regularization strengths.
+
+Let p = P(Y = +1 given X = x) and z = yf(x). The following population targets minimize conditional expected loss when the score may be chosen freely at x. Assume 0 \(<\) p \(<\) 1.
+
+\begin{comparison}{P{105}P{154}P{229}}
+\thcell{Loss} &
+  \thcell{Value at margin z} &
+  \thcell{Optimal score} \\ \hline
+\textbf{Hinge} &
+  max(0, 1 \(-\) z) &
+  +1 for p \(>\) \(\tfrac12\) and \(-1\) for p \(<\) \(\tfrac12\). At equality any score in [\(-1\), 1] works. \\ \hline
+\textbf{Logistic} &
+  log(1 + exp(\(-z\))) &
+  log[p/(1 \(-\) p)] \\ \hline
+\textbf{Squared} &
+  \((1-z)^2\) &
+  2p \(-\) 1 \\ \hline
+\textbf{Huberized squared hinge} &
+  \(-4z\) below \(-1\), otherwise \(\max(0,1-z)^2\) &
+  2p \(-\) 1 \\ \hline
+\end{comparison}
+\textbf{Why the hinge gives a decision.} Between \(-1\) and 1, the conditional risk is p(1 \(-\) f) + (1 \(-\) p)(1 + f) = 1 + (1 \(-\) 2p)f. When p exceeds \(\tfrac12\) this decreases up to f = 1. Beyond 1, the negative class incurs increasing loss. Thus p = 0.55 and p = 0.99 have the same optimal hinge score.
+
+Logistic loss decreases smoothly even for correctly classified cases beyond the margin. Squared loss actively penalizes z \(>\) 1. Hinge loss is flat there, so many training cases disappear from the prediction sum. \textbf{For probabilities}, fit a calibration curve such as Platt’s logistic mapping on held-out or out-of-fold scores. Raw scores suffice for ranking and ROC curves.
+
+\topic{5. The representer theorem}
+\slides{Pages 24–25 and 33.}
+An expansion K(x,u) = \(\sum_m \delta_m \phi_m(x)\phi_m(u)\) gives features \(\sqrt{\delta_m}\) \(\phi_m\). For coefficients \(\theta_m\) on the eigenfunctions, the squared function norm is \(\sum_m \theta_m^2/\delta_m\) over positive eigenvalues. Directions with small \(\delta_m\) are expensive.
+
+With a squared reproducing kernel Hilbert space norm penalty, a minimizer has the finite form f(x) = b + \(\sum_i a_i K(x,x_i)\). Its penalty uses \(a^{\mathsf T}Ka\). Any orthogonal remainder vanishes at the training inputs and adds to the norm. This explains why the same kernel can support hinge, logistic or squared loss.
+
+
+\newnotespage
+\topic{6. Support vector regression and kernel ridge regression}
+\slides{Pages 30–33.}
+For residual r = y \(-\) f(x), support vector regression (SVR) puts a tube of half-width \(\epsilon\) around the fitted function. Minimize the sum of the following losses plus (\(\lambda\)/2)\(\Vert \beta \Vert ^2\).
+
+\formula{V_{\epsilon}(r) = \max(0, |r| - \epsilon).}
+With \(\epsilon\) = 2, residuals 1, \(-2\) and \(-5\) cost 0, 0 and 3. Increasing \(\epsilon\) makes more deviations cost nothing. Select \(\epsilon\) in response units. Changing from dollars to thousands of dollars without adjusting \(\epsilon\) changes the problem.
+
+\point{\textbf{SVR.} Points strictly inside the tube have zero coefficients. On or outside the tube they may become support vectors. The two sides contribute with opposite signs.}
+\point{\textbf{Huber loss.} Small residuals cost \(r^2\)/2 and large ones cost c\textbar{}r\textbar{} \(-\) \(c^2\)/2. Like SVR it limits the influence of extreme residuals, but it still distinguishes between small errors.}
+\point{\textbf{Squared loss.} The gradient grows with the size of the residual. A few large errors can dominate the fit.}
+In the lecture’s convention the dual uses two nonnegative multipliers per case, both bounded by 1/\(\lambda\). Their differences sum to zero because the intercept is free.
+
+\formula{f(x) = b + \sum_i (\alpha_i^{*} - \alpha_i) K(x, x_i).}
+For \textbf{kernel ridge regression}, take half squared loss and omit the intercept. With feature matrix H and K = \(HH^{\mathsf T}\), the two equivalent systems are
+
+\formula{\beta  = (H^{\mathsf T}H + \lambda I)^{-1} H^{\mathsf T}y,\qquad a = (K + \lambda I)^{-1} y.}
+The first solves for one coefficient per feature. The second solves for one coefficient per observation and predicts with \(\sum_i a_i K(x,x_i)\). It can be economical when the feature count greatly exceeds N. Most coefficients remain nonzero. This prediction also equals a zero-mean Gaussian process posterior mean with covariance K and noise variance \(\lambda\).
+
+\topic{7. Irrelevant predictors still matter}
+\slides{Pages 26–27, Table 12.2.}
+In the simulation, one class concentrates in a shell defined by a sum of four squared coordinates between 9 and 16. A quadratic kernel can express that boundary. Six independent noise features add irrelevant squares and interactions to the same kernel.
+
+\begin{comparison}{P{202}P{110}P{176}}
+\thcell{Mean test error, 50 simulations} &
+  \thcell{Original features} &
+  \thcell{Six additional noise features} \\ \hline
+\textbf{Degree-two SVM} &
+  0.078 &
+  0.152 \\ \hline
+\textbf{Degree-five SVM} &
+  0.180 &
+  0.370 \\ \hline
+\textbf{BRUTO additive splines} &
+  0.084 &
+  0.090 \\ \hline
+\end{comparison}
+The Bayes error stays at 0.029. The additive spline model can adapt to individual variables. A richer feature space alone offers no protection against irrelevant variation.
+
+
+\newnotespage
+\topic{8. Choosing and evaluating an SVM}
+\slides{Pages 34–39. See [2].}
+\textbf{Start with the intended prediction task.} A linear classifier is a useful baseline when p is large relative to N. An RBF kernel allows a nonlinear boundary when similar inputs should have similar scores. In either case, the units of the features affect the fitted margin.
+
+\point{\textbf{Scale inside each fold.} Estimate means and standard deviations from the training portion and apply them to its validation portion. Otherwise the validation data influence the fitted geometry. For an RBF kernel, multiplying one variable by ten multiplies its squared-distance contribution by 100.}
+\point{\textbf{Tune jointly.} Search a logarithmic grid over C and \(\gamma\). The lecture illustrates powers of two from \(-5\) to 15 for C and \(-15\) to 3 for \(\gamma\), in steps of two in the exponent. Expand the grid if performance is still improving at an edge.}
+\point{\textbf{Evaluate the procedure.} The smallest CV error over a grid tends to be optimistic. In nested CV, repeat scaling and tuning from scratch inside every outer training split. Score its selected model once on the outer holdout. Alternatively, reserve an untouched test set.}
+\point{\textbf{Unequal costs.} Class-specific penalties give different costs to comparable violations. They can address imbalance, but the evaluation metric must still reflect the decision being made.}
+\textbf{Multiclass classification.} With K classes, one-versus-one fits K(K \(-\) 1)/2 pairwise classifiers and combines their votes. One-versus-rest fits K classifiers, each against a pooled alternative. For 11 vowels that means 55 versus 11 fits. A pooled alternative can be highly imbalanced even when the original classes are equal.
+
+\textbf{What does margin control buy?} For points in a ball of radius R, the lecture’s normalized margin bound with \(\Vert \beta \Vert\) \(\le\) A gives VC dimension at most \(\min(\operatorname{floor}(R^2A^2),p)+1\). A wider required margin can limit complexity in a high-dimensional space. A radius estimated from the data needs care in a formal risk bound.
+
+\textbf{Computation.} A dense N by N Gram matrix needs quadratic storage. At N = 50,000 it takes about 20 GB in double precision. Sequential minimal optimization updates small groups of multipliers. Kernel training can still take roughly quadratic to cubic time. Linear solvers, Nyström approximations and random Fourier features offer alternatives at scale.
+
+\begin{comparison}{P{105}P{154}P{229}}
+\thcell{Variant} &
+  \thcell{What changes} &
+  \thcell{Interpretation} \\ \hline
+\textbf{\(\nu\)-SVM} &
+  Replaces cost with a fraction parameter. &
+  For feasible, nondegenerate fits, \(\nu\) bounds the margin-error fraction above and the support fraction below. \\ \hline
+\textbf{L1 penalty} &
+  Penalizes absolute coefficients. &
+  Can select predictors or basis functions. Support-vector sparsity selects cases. \\ \hline
+\textbf{One-class SVM} &
+  Learns a region from unlabeled examples. &
+  Flags observations outside the learned region as unusual. \\ \hline
+\end{comparison}
+
+\newnotespage
+\topic{9. Linear discriminant analysis through optimal scoring}
+\slides{Pages 40–42. See [3].}
+Under Gaussian class densities with means \(\mu_k\) and shared covariance \(\Sigma\), linear discriminant analysis (LDA) assigns x to the class minimizing
+
+\formula{(x - \mu_k)^{\mathsf T} \Sigma ^{-1} (x - \mu_k) - 2 \log \pi_k.}
+With equal priors \(\pi_k\) this is the nearest centroid in Mahalanobis distance. The term \(x^{\mathsf T}\Sigma ^{-1}x\) cancels when comparing classes, leaving a linear boundary. Pooling covariance information across classes can reduce estimation variance.
+
+\textbf{Optimal scoring} recasts the same separation problem as regression. Give class g a numerical score \(\theta\)(g), then find scores and a regression function that predict those scores well.
+
+\formula{\text{Minimize }(1/N) \sum_{\ell} \sum_i [\theta_{\ell}(g_i) - \eta_{\ell}(x_i)]^2.}
+Without constraints, setting every score and fitted value to zero would solve the problem. Center the class scores, give them unit variance and make distinct score vectors orthogonal, weighting by class frequencies. K classes leave at most K \(-\) 1 nonconstant directions.
+
+For linear fits \(\eta_{\ell}\)(x) = \(x^{\mathsf T}\beta_{\ell}\), the directions agree with LDA’s canonical directions up to scale. Classify by weighted squared distances between fitted coordinates and their class means, correcting for priors. Under the lecture’s normalization the weight is 1/[\(r^2\)(1 \(-\) \(r^2\))], where \(r^2\) denotes the residual mean square for that coordinate. Keeping fewer directions gives reduced-rank LDA.
+
+\topic{10. Flexible discriminant analysis (FDA)}
+\slides{Pages 43–47.}
+Replace linear regression with smoothers, additive splines, kernel methods or adaptive fits such as MARS. A roughness penalty \(\lambda J\)(\(\eta\)) can restrict flexibility. With a fixed expanded basis and no penalty, FDA reduces to LDA on the expanded predictors.
+
+\point{\textbf{Fit} the N by K class-indicator matrix Y in one multivariate regression. A linear smoother gives fitted indicators \(S_{\lambda}Y\).}
+\point{\textbf{Find scores} from the eigenproblem based on \(Y^{\mathsf T}S_{\lambda}Y\), with the class-frequency metric D = \(Y^{\mathsf T}Y\)/N. Normalize the score matrix so that \(\Theta ^{\mathsf T}D\Theta\) = I.}
+\point{\textbf{Transform} the fitted functions using the scores, remove the constant solution and classify in the remaining coordinates. Validate the retained rank along with the smoother.}
+\textbf{Why curvature helps.} Two centered normal classes with covariance I and 2.25I have the same population mean. LDA has no mean difference to exploit. Squared coordinates distinguish points near the center from those farther away. The quadratic FDA ellipse in Figure 12.9 approximates the circular Bayes boundary.
+
+
+\newnotespage
+\textbf{Vowel recognition, Table 12.3.} Eleven vowel classes and ten predictors allow up to ten discriminant coordinates. The training and test errors show what is lost by judging models only on the training sample.
+
+\begin{comparison}{P{202}P{110}P{176}}
+\thcell{Model} &
+  \thcell{Training error} &
+  \thcell{Test error} \\ \hline
+\textbf{LDA} &
+  0.32 &
+  0.56 \\ \hline
+\textbf{QDA} &
+  0.01 &
+  0.53 \\ \hline
+\textbf{FDA with BRUTO} &
+  0.06 &
+  0.44 \\ \hline
+\textbf{FDA with degree-two MARS} &
+  0.02 &
+  0.42 \\ \hline
+\textbf{Same FDA, rank six} &
+  0.13 &
+  0.39 \\ \hline
+\end{comparison}
+Reducing rank raises training error but improves test performance in this comparison. Softmax on the same degree-two MARS basis gives test error 0.50. The scoring and classification rule matter as well as the basis. Choose rank on validation data in a new analysis.
+
+\topic{11. Penalized discriminant analysis (PDA)}
+\slides{Pages 48–52.}
+When predictors are numerous and strongly correlated, small estimated within-class variances can receive enormous inverse-covariance weights. A small data perturbation can then rotate the fitted direction substantially. PDA adds a quadratic penalty \(\lambda \beta ^{\mathsf T}\Omega \beta\) to each scoring regression.
+
+Write \(\Sigma_W\) for within-class covariance and \(\Sigma_B\) for between-class covariance in the chosen feature space. The first penalized direction maximizes the ratio
+
+\formula{[u^{\mathsf T}\Sigma_B u] / [u^{\mathsf T}(\Sigma_W + \lambda \Omega)u].}
+The numerator rewards separation of class means. The denominator charges for within-class spread and for directions considered implausible under \(\Omega\).
+
+\point{\textbf{Ridge penalty.} With \(\Omega\) = I, a covariance eigenvalue d receives inverse weight 1/(d + \(\lambda\)). For d = 0.01 and \(\lambda\) = 0.09 the weight drops from 100 to 10. Large eigenvalues change much less in relative terms.}
+\point{\textbf{Spatial smoothness.} For a pixel grid, penalize \(\sum\) \((\beta_j-\beta_k)^2\) over neighboring pixels. A large patch of similar coefficients costs little. Rapid changes between adjacent pixels are expensive even if the overall coefficient norm is moderate.}
+\point{\textbf{Assumption.} Neighboring locations should have related discriminant effects. This choice can erase genuine sharp contrasts. Validate the penalty size and examine how the coefficient maps change.}
+\textbf{Handwritten digits.} Each 16 by 16 image supplies 256 correlated pixel values. Ten classes yield nine discriminant maps, each with 256 weights. The paired maps on page 52 show how the spatial penalty suppresses isolated fluctuations and makes the regions separating digits easier to see.
+
+FDA changes the shape of the fitted functions. PDA controls how unstable or rough a fitted direction can become. The same scoring framework permits both choices together.
+
+
+\newnotespage
+\topic{12. Mixture discriminant analysis (MDA)}
+\slides{Pages 53–58. See [3].}
+A single class can occupy several regions. Represent class k by \(R_k\) Gaussian components with distinct means and a common covariance \(\Sigma\). Let \(\pi_{kr}\) denote the fraction of class k in component r and \(\Pi_k\) the prior probability of class k.
+
+\formula{g_k(x) = \sum_r \pi_{kr} \phi (x | \mu_{kr}, \Sigma),\qquad \sum_r \pi_{kr} = 1.}
+\formula{P(G = k | x) = \Pi_k g_k(x) / [\sum_j \Pi_j g_j(x)].}
+\textbf{Sum before choosing.} If the prior-weighted component contributions are 0.18 and 0.17 for class A and 0.30 for class B, A wins by 0.35 to 0.30. Choosing the largest single component would predict B. With one component per class, MDA reduces to ordinary shared-covariance LDA.
+
+\textbf{Expectation–maximization (EM).} During training we know the class. Only its subclass membership is hidden. Initialize component centers within each class, for example by k-means.
+
+\point{\textbf{E-step.} For case i in class k, divide each contribution \(\pi_{kr}\phi(x_i\mid\mu_{kr},\Sigma)\) by the class density \(g_k\)(\(x_i\)). The resulting responsibilities sum to one within the known class. Components of other classes get zero responsibility.}
+\point{\textbf{M-step.} Update proportions from effective membership counts, means from responsibility-weighted observations and the common covariance from pooled weighted deviations. This is a weighted discriminant fit to the subclasses. Reduced rank or penalties can stabilize it.}
+\point{\textbf{Check the solution.} Different starts can find different local optima. Small subclasses may have little effective data. Compare starts and validate the number of components and the penalty together.}
+\textbf{Waveforms.} Each class mixes two triangular signals with a random weight U between 0 and 1 and adds Gaussian noise at 21 positions. The noiseless signals lie along a line segment in 21 dimensions. Several means can follow this segment more closely than a single centroid.
+
+\begin{comparison}{P{202}P{110}P{176}}
+\thcell{Method, Table 12.4} &
+  \thcell{Training error} &
+  \thcell{Test error, mean \(\pm\) standard error} \\ \hline
+\textbf{LDA} &
+  0.121 &
+  0.191 \(\pm\) 0.006 \\ \hline
+\textbf{QDA} &
+  0.039 &
+  0.205 \(\pm\) 0.006 \\ \hline
+\textbf{MDA, three subclasses per class} &
+  0.087 &
+  0.169 \(\pm\) 0.006 \\ \hline
+\textbf{MDA, three subclasses and 4 effective df} &
+  0.137 &
+  0.157 \(\pm\) 0.005 \\ \hline
+\end{comparison}
+Across ten simulations the Bayes error was 0.140. The regularized mixture achieved the lowest reported test error among these fits despite its higher training error. QDA allows different class covariances, but each class still has a single Gaussian center.
+
+
+\newnotespage
+\topic{13. Unsupervised learning and association rules}
+\slides{Pages 59–62.}
+Without a response variable there is no single prediction loss to decide which description is best. A basket rule describes co-occurrence, a cluster summarizes a group and a low-dimensional representation preserves selected features of the data. State the intended use before choosing the criterion.
+
+For an item set A, define support T(A) as the fraction of transactions containing every item in A. With binary item indicators \(z_{ij}\), the product below equals one exactly when basket i contains A.
+
+\formula{T(A) = (1/N) \sum_i \prod_{j\text{ in }A} z_{ij}.}
+\textbf{Apriori} uses the fact that adding requirements cannot increase support. If bread and jam together fall below the support threshold, every larger basket pattern containing both can be discarded. Count single items, extend the frequent sets, prune candidates with an infrequent subset and count the survivors. Stop when no new frequent set remains. FP-growth compresses frequent patterns into a tree and avoids explicit candidate generation.
+
+For disjoint item sets A and B, write A \(\to\) B. The arrow determines the conditioning event.
+
+\begin{comparison}{P{105}P{154}P{229}}
+\thcell{Measure} &
+  \thcell{Estimate} &
+  \thcell{Question answered} \\ \hline
+\textbf{Support} &
+  T(A and B) &
+  How often does the complete pattern occur? \\ \hline
+\textbf{Confidence} &
+  T(A and B) / T(A) &
+  Among baskets containing A, how often does B occur? \\ \hline
+\textbf{Lift} &
+  Confidence / T(B) &
+  How much more common is B than under independence? \\ \hline
+\end{comparison}
+\textbf{Peanut butter and jam \(\to\) bread.} All three occur in 3\% of baskets. Among baskets with peanut butter and jam, 82\% contain bread. Bread appears in 43\% overall. The stated numbers give lift 0.82/0.43 \(\approx\) 1.91. Reversing the rule gives confidence 0.03/0.43 \(\approx\) 7\%, while support and lift stay unchanged. A minimum support threshold can exclude rare, high-confidence rules.
+
+\topic{14. Learning a density ratio by classification}
+\slides{Pages 63–65. See [4].}
+Label actual observations 1 and an equal number of draws from a reference density \(g_0\) as 0. Bayes’ rule gives
+
+\formula{\mu (x) = g(x) / [g(x) + g_0(x)],\qquad g(x) / g_0(x) = \mu (x) / [1 - \mu (x)].}
+With equal sample sizes, a fitted probability of 0.8 corresponds to a density ratio of four. Independent column permutations preserve marginal distributions while breaking dependence. The classifier then looks for combinations more common than independence predicts, a continuous analogue of lift.
+
+CART leaves and PRIM boxes describe such regions by intervals or sets of categories. PRIM trades a high average fitted probability against adequate support. Noise-contrastive estimation similarly uses a classifier to distinguish observations from known noise. The interpretation depends on the reference distribution. Changing it changes which regions appear exceptional.
+
+
+\newnotespage
+\topic{15. Dissimilarity determines what counts as a cluster}
+\slides{Pages 66–70.}
+For objects i and j, combine attribute-specific dissimilarities using D(i,j) = \(\sum_r w_r d_r(i,j)\), with nonnegative weights summing to one. A symmetric dissimilarity matrix with zero diagonal can be useful even when there are no original coordinates.
+
+\point{\textbf{Quantitative variables.} Squared differences emphasize large deviations. Weighting by inverse average squared difference is equivalent, up to scale, to dividing each nonconstant variable by its standard deviation before computing squared distances.}
+\point{\textbf{Ordinal and categorical variables.} Rank level r out of M by (r \(-\) \(\tfrac12\))/M if equal spacing is defensible. Use a mismatch cost for unordered categories, possibly with different costs for different pairs.}
+\point{\textbf{Profiles.} Center each observation across its features and normalize it to unit length. The squared distance between two such profiles is 2(1 \(-\) \(\rho\)), where \(\rho\) is their correlation. This compares shapes while discarding overall level and amplitude.}
+\textbf{Scaling can hide groups.} In Figure 14.5 the largest variance reflects real separation. Scaling every feature to variance one reduces that signal relative to noise. Ask whether the units are arbitrary or whether magnitude carries information about the groups.
+
+\topic{16. What k-means actually minimizes}
+\slides{Pages 68–72.}
+For K nonempty clusters, let C(i) denote membership and \(m_k\) the center of group k. The objective is the within-cluster sum of squares.
+
+\formula{W_K = \sum_i \Vert x_i - m_{C(i)}\Vert ^2.}
+With assignments fixed, each center is its group mean. With centers fixed, each point chooses its nearest center. Both steps can only decrease or preserve the objective. Their alternation can settle at a local minimum. Use several starts, often with k-means++ initialization, and retain the smallest objective at the chosen K.
+
+\textbf{Why the group size matters.} For a group G of size n and mean m, expansion of the squared distances gives
+
+\formula{\tfrac12 \sum_{i,j\text{ in }G} \Vert x_i - x_j\Vert ^2 = n \sum_{i\text{ in }G} \Vert x_i - m\Vert ^2.}
+Divide the pairwise sum on the left by n before adding groups to recover the k-means criterion. Omitting that division gives larger groups extra weight. The lecture explicitly distinguishes these two objectives. For a fixed total scatter, reducing within-group scatter increases the corresponding between-group scatter.
+
+\textbf{Geometry.} Equal distance from two centers defines a hyperplane. Each group occupies a convex nearest-center region. This explains why k-means can split concentric rings into slices even when their separation is obvious to the eye.
+
+
+\newnotespage
+\topic{17. Soft assignments, medoids and vector quantization}
+\slides{Pages 71–78.}
+Consider a Gaussian mixture with equal mixing proportions and common covariance \(\sigma ^2I\). The E-step computes membership weights by normalizing the following expression across centers.
+
+\formula{r_k(x) \propto  \exp[-\Vert x - \mu_k\Vert ^2 / (2\sigma ^2)].}
+The M-step replaces each center by a weighted mean. As \(\sigma\) approaches zero, the closest center receives essentially all the weight, provided there is no tie. This gives the hard assignments of k-means. Different covariance matrices allow elongated groups with different orientations.
+
+\textbf{Example from Figure 14.7.} At x = 0.5 the centers \(-1\) and +1 have squared distances 2.25 and 0.25. The odds in favor of +1 are exp(1/\(\sigma ^2\)). At \(\sigma\) = 1 the probability is about 0.731. At \(\sigma\) = 0.2 it is nearly one. The closest center is unchanged, but our uncertainty about membership changes sharply.
+
+\textbf{k-medoids} replaces each mean by the observed object minimizing total dissimilarity to the rest of its group. Reassign to the closest medoid and repeat. PAM also considers swaps between medoids and other observations. This works on a matrix of judged dissimilarities, such as the lecture’s 12 countries. Searching every candidate medoid in a group of n objects requires roughly \(n^2\) comparisons.
+
+\textbf{Vector quantization.} A 2 by 2 image block is a four-dimensional vector. Replace it with the index of its nearest codebook center. Four centers require two bits per block, or 0.5 bits per pixel. For 200 centers the idealized rate is \(log_2\)(200)/4 \(\approx\) 1.91 bits per pixel. Fixed-width indices take 2 bits per pixel, before storing the codebook.
+
+\topic{18. Choosing the number of groups}
+\slides{Pages 73–74 and 79–80.}
+The optimal training \(W_K\) cannot increase with K. Even held-out distance to the nearest prototype can improve just because there are more prototypes. The 64 tumor samples measured on 6,830 genes show no clear elbow. Their known labels were withheld during clustering. An adjusted Rand index can compare the partition with external labels afterward.
+
+\point{\textbf{Gap statistic.} Compare observed log \(W_K\) with a reference, such as uniform samples over a bounding box. Gap(K) = \(E_{\mathrm{ref}}\)[log \(W_K\)] \(-\) log \(W_K\). Choose the smallest K with Gap(K) \(\ge\) Gap(K + 1) \(-\) \(s_{K+1}\), using the simulation-adjusted uncertainty.}
+\point{\textbf{Silhouette.} Let a be mean dissimilarity to other members of one’s own group and b the smallest mean dissimilarity to another group. Then (b \(-\) a)/max(a,b) is near one for well-separated cases and negative when another group is closer on average.}
+\point{\textbf{Mixture models.} BIC balances likelihood and parameter count. Several components may describe one irregular population, so component count and substantive group count can differ.}
+
+\newnotespage
+\topic{19. Hierarchical clustering and linkage}
+\slides{Pages 81–85.}
+Agglomerative clustering starts from singletons and repeatedly joins the closest pair of groups. A horizontal cut through the dendrogram gives a partition. Moving the cut produces nested partitions. Separate k-means solutions for consecutive K need not be nested.
+
+\textbf{Read the height of the merge.} Two leaves drawn next to each other can join only high in the tree. Rotating branches can change their horizontal order without changing a single group. The chosen linkage specifies what height means.
+
+\begin{comparison}{P{105}P{154}P{229}}
+\thcell{Linkage} &
+  \thcell{Distance between groups} &
+  \thcell{Main consequence} \\ \hline
+\textbf{Single} &
+  Smallest cross-group distance &
+  Follows connected shapes. A chain of intermediate observations can join distant groups. \\ \hline
+\textbf{Complete} &
+  Largest cross-group distance &
+  Favors compact clusters. One distant case can delay a merge. \\ \hline
+\textbf{Average} &
+  Mean over all cross-group pairs &
+  Balances the extremes. Sensitive to the numerical distance scale. \\ \hline
+\textbf{Ward} &
+  Increase in within-cluster sum of squares &
+  Favors compact groups in Euclidean geometry and accounts for group sizes. \\ \hline
+\end{comparison}
+\textbf{Example.} If the cross-group distances are 1, 3, 5 and 7, single, complete and average linkage give 1, 7 and 4. Squaring the inputs gives 1, 49 and 21. The extreme values transform directly, but 21 differs from \(4^2\). A strictly increasing transformation preserves single and complete merge order, while average linkage can change.
+
+Single linkage can be recovered from a minimum spanning tree by joining edges in increasing order. Ward’s merge cost for groups A and B follows from replacing their two means by a common mean.
+
+\formula{\Delta W = [n_A n_B / (n_A + n_B)] \Vert m_A - m_B\Vert ^2.}
+\textbf{Cophenetic dissimilarity} \(C_{ij}\) is the height at which i and j first belong to the same group. The correlation between \(D_{ij}\) and \(C_{ij}\) across all distinct pairs measures how closely the tree reproduces the original dissimilarities. A monotone hierarchy imposes the stronger ultrametric inequality
+
+\formula{C_{ij} \le  \max(C_{ik}, C_{jk}).}
+There are at most N \(-\) 1 distinct merge heights. Even a high correlation leaves open whether the chosen cut is useful. Compare sensible distance choices and check the stability of branches under small changes to the sample.
+
+\textbf{Divisive clustering} starts with one group. Seed a new group with the most dissimilar object on average. Move the object whose average distance to its old group most exceeds its average distance to the new one. Stop when no positive difference remains, then split another group, for example the one with greatest diameter.
+
+
+\newnotespage
+\topic{20. PCA, self-organizing maps and principal curves}
+\slides{Pages 86–91.}
+\textbf{Principal component analysis (PCA)} finds a q-dimensional affine subspace with minimum squared reconstruction error. For orthonormal columns of \(V_q\), the score vector and reconstruction are
+
+\formula{t_i = V_q^{\mathsf T}(x_i - \bar x),\qquad \text{reconstruction} = \bar x + V_q t_i.}
+For the centered data matrix X = \(UDV^{\mathsf T}\), the first q columns of V are the loading directions. Columns of UD are scores across observations. Keeping the largest singular values gives the smallest possible squared error among rank-q approximations.
+
+\formula{\text{Fraction of variance retained} = (\sum_{j\le q} d_j^2) / (\sum_j d_j^2).}
+\textbf{Handwritten threes.} In 130 images with 256 pixels each, the first score describes the length of the lower tail and the second relates to stroke thickness. Twelve components explain 63\% of the variation. This is a reconstruction result. It says little by itself about how well a classifier can distinguish threes from other digits.
+
+\textbf{Alignment before PCA.} Suppose two handwritten letters S are each recorded at 96 corresponding landmarks. If one is rotated and shifted, PCA on unaligned shapes may describe pose. Procrustes alignment centers both matrices and solves for an orthogonal transformation.
+
+\formula{X_1^{\mathsf T}X_2 = UDV^{\mathsf T}\qquad \text{implies}\qquad R = UV^{\mathsf T}\qquad \text{for centered }X_1\text{ and }X_2.}
+Rotate the first centered shape by R and restore the second centroid. Restrict the determinant to +1 if reflections are inadmissible. For many shapes, alternate alignment to the current mean and recomputation of the mean from the aligned shapes.
+
+\textbf{Self-organizing maps (SOM).} Attach prototypes in the original feature space to a grid. Find the prototype closest to x. Move it and its grid neighbors toward that observation.
+
+\formula{m_k \gets  m_k + \alpha (x - m_k).}
+Gradually reduce both \(\alpha\) and the grid radius. Updating only the winner gives online k-means. Updating neighbors encourages nearby grid nodes to represent similar profiles at some cost in reconstruction accuracy. Grid distance and distance in the original features play different roles.
+
+\textbf{Principal curves} replace the first principal line by a smooth curve f(t). If t(X) is the nearest projection parameter, self-consistency requires f(t) = E[X given t(X) = t]. Start from the first principal component, smooth each coordinate against t, then reproject each point onto the fitted curve. Iterate and control smoothness to avoid following noise.
+
+Two parameters give a principal surface. An autoencoder learns both an encoding into a low-dimensional representation and a decoding back to the data. In each case, inspect what is lost when the reconstruction is constrained.
+
+
+\newnotespage
+\topic{21. Spectral clustering and the graph Laplacian}
+\slides{Pages 92–95. See [5].}
+The lecture’s 450 points form three concentric rings. A point’s nearest neighbors tend to lie on the same ring, although the rings have almost the same centroid. Spectral clustering represents points by how they connect to the rest of a graph.
+
+\point{\textbf{Build a graph.} Connect two points if either is among the other’s nearest neighbors. Give connected points symmetric weights \(w_{ij}\) = exp(\(-d_{ij}^2\)/c) and other pairs weight zero.}
+\point{\textbf{Form the Laplacian.} Let G be diagonal with \(G_{ii}\) = \(\sum_j\) \(w_{ij}\). The unnormalized Laplacian is L = G \(-\) W.}
+\point{\textbf{Embed and cluster.} In the lecture’s version, take eigenvectors with small eigenvalues, omitting the constant vector. Stack them as columns. Each row gives the new coordinates of one observation. Apply k-means to these rows.}
+The key identity follows by expanding the squared differences and using the symmetry of W.
+
+\formula{f^{\mathsf T}Lf = \tfrac12 \sum_{i,j} w_{ij} (f_i - f_j)^2 \ge  0.}
+A small value means strongly connected points have similar coordinates. The constant vector has zero cost. If the graph has exactly m connected components, any vector constant within each component also has zero cost. The number of zero eigenvalues is therefore m. Weak links between groups produce small positive eigenvalues.
+
+For positive degrees, \(G^{-1}W\) gives random-walk transition probabilities. The normalized operator I \(-\) \(G^{-1}W\) highlights regions a walk rarely leaves. Too few neighbors can fragment a group. Too many can create shortcuts across rings. Check how the embedding changes with the graph, bandwidth and retained dimensions.
+
+\textbf{Density alternatives.} DBSCAN connects dense neighborhoods and can leave points labeled as noise. HDBSCAN examines density structure across scales, reducing dependence on a single neighborhood radius.
+
+\topic{22. Kernel principal components}
+\slides{Page 95.}
+Ordinary PCA scores can be obtained from the centered Gram matrix \(XX^{\mathsf T}\). Kernel PCA replaces the inner products by a kernel and centers in feature space. With H = I \(-\) \(11^{\mathsf T}\)/N,
+
+\formula{K_c = HKH = UD^2U^{\mathsf T},\qquad Z = UD.}
+For a positive singular value \(d_j\), multiplying \(K_c\) by \(u_j\)/\(d_j\) gives the score vector \(d_j\) \(u_j\). The first direction maximizes variance under a unit function-norm constraint. Center new kernel evaluations with the training means.
+
+Spectral clustering seeks smooth coordinates on a graph. Kernel PCA seeks high variance in a feature space. Their eigenvector calculations are related, but the choice of matrix and the directions retained determine what the coordinates mean.
+
+
+\newnotespage
+\topic{23. Sparse components, nonnegative factors and archetypes}
+\slides{Pages 96–98.}
+Ordinary PCA can assign a nonzero loading to every feature. For a shape measured at hundreds of landmarks, that can make a deformation hard to describe. Three alternatives impose different restrictions on how observations can be reconstructed.
+
+\textbf{Sparse PCA.} SCoTLASS maximizes \(v^{\mathsf T}X^{\mathsf T}Xv\) subject to unit Euclidean length and \(\sum_j |v_j|\le t\). A smaller feasible t favors loadings concentrated on fewer variables. The objective and unit-length restriction make this a nonconvex problem.
+
+An alternative SPCA formulation reconstructs \(x_i\) by \(\Theta V^{\mathsf T}x_i\), with orthonormal columns of \(\Theta\). Add an L2 penalty and a separate L1 penalty for each loading vector \(v_k\).
+
+\formula{\sum_i \Vert x_i - \Theta V^{\mathsf T}x_i\Vert ^2 + \lambda  \sum_k \Vert v_k\Vert ^2 + \sum_k \lambda_{1k} \Vert v_k\Vert_1.}
+With \(\Theta\) fixed, solve elastic-net regressions. With V fixed, use an SVD to solve an orthogonal Procrustes problem. The L1 terms create zeros. The lecture’s shape example shows how sparse directions can isolate changes in particular regions. Check whether the same variables remain selected across samples.
+
+\textbf{Nonnegative matrix factorization (NMF).} For nonnegative X, seek X \(\approx\) WH with W of size N by r and H of size r by p, both elementwise nonnegative. Each observation is an additive combination of the rows of H. With M = WH, the lecture maximizes the Poisson log likelihood up to constants.
+
+\formula{\sum_{i,j} [x_{ij} \log M_{ij} - M_{ij}].}
+Multiplicative updates preserve nonnegativity and do not decrease this objective under the stated algorithm. Different starts can yield different decompositions. Even an exact fit need not be unique. For instance, doubling a column of W and halving the matching row of H leaves every fitted value unchanged.
+
+\textbf{Archetypal analysis.} Write X \(\approx\) WBX. The rows of W and B are nonnegative and each sums to one. Hence each archetype is a convex combination of observations, and each observation is approximated by a convex combination of archetypes. Alternate constrained least squares in W and B. Each subproblem is convex, but the joint problem is not.
+
+\begin{comparison}{P{105}P{154}P{229}}
+\thcell{Method} &
+  \thcell{Representation} &
+  \thcell{What to look for} \\ \hline
+\textbf{k-means} &
+  One selected centroid &
+  A typical member of a group. \\ \hline
+\textbf{NMF} &
+  Nonnegative sum of basis profiles &
+  Additive parts, such as regions of a face. \\ \hline
+\textbf{Archetypes} &
+  Mixture of extreme profiles &
+  How an observation lies between contrasting examples. \\ \hline
+\end{comparison}
+
+\newnotespage
+\topic{24. Factor analysis and rotational ambiguity}
+\slides{Page 99.}
+Suppose several measurements reflect the same hidden sources. For a centered observation x, write x = As + \(\epsilon\). The q factors s have identity covariance and are uncorrelated with the variable-specific errors \(\epsilon\). With diagonal error covariance \(\Psi\),
+
+\formula{\operatorname{Cov}(x) = AA^{\mathsf T} + \Psi.}
+The common factors explain cross-variable covariance. \(\Psi\) allows a separate residual variance for each measurement. Under Gaussian assumptions the parameters can be estimated by maximum likelihood. Probabilistic PCA imposes \(\Psi\) = \(\sigma ^2I\) and recovers the ordinary principal subspace under the usual model.
+
+\textbf{Why the loading matrix is ambiguous.} For any orthogonal R, let s* = Rs and A* = \(AR^{\mathsf T}\). Then A*s* = As and the new factors still have identity covariance. Covariance alone cannot select one rotation. Varimax seeks a rotation with many near-zero loadings and a few large ones, making interpretation easier without identifying a unique physical source.
+
+\topic{25. Independent component analysis (ICA)}
+\slides{Pages 100–102. See [6].}
+Imagine two microphones each recording a different mixture of two speakers. A rotation that decorrelates the recordings can still leave both voices in both channels. ICA asks for \textbf{statistically independent} sources under a linear mixing model.
+
+\point{\textbf{Whiten} the centered data to identity covariance. In the square, full-rank, noiseless model with standardized sources, the remaining mixing matrix is orthogonal.}
+\point{\textbf{Identify} a rotation using non-Gaussian structure. Two or more Gaussian sources can rotate within their shared subspace while remaining independent. Standard ICA therefore allows at most one Gaussian source. Order and scale, including sign, remain ambiguous.}
+\point{\textbf{Interpret cautiously.} A recovered EEG component may isolate an eye blink, but independence is a modeling assumption. Components require external interpretation.}
+\textbf{Why non-Gaussianity helps.} For density g, differential entropy is H(Y) = \(-\int\) g(y) log g(y) dy. For the rotated vector Y, mutual information among its coordinates is
+
+\formula{I(Y) = \sum_j H(Y_j) - H(Y).}
+Orthogonal rotation leaves joint entropy unchanged. A Gaussian maximizes entropy at fixed variance, so reducing the sum of marginal entropies increases total departure from Gaussianity. FastICA approximates negentropy H(Z) \(-\) H(\(Y_j\)) using contrasts such as log cosh, where Z is Gaussian with matched variance.
+
+\textbf{Projection pursuit} also seeks unusual projections, including clusters and long tails, without requiring mutually orthogonal directions. ProDenICA instead models each source density as a Gaussian multiplied by exp(\(g_j\)), alternating smooth density estimation with orthogonal rotation. A strong roughness penalty limits departures from Gaussian shape.
+
+
+\newnotespage
+\topic{26. Multidimensional scaling (MDS)}
+\slides{Page 103.}
+Given dissimilarities \(d_{ij}\), place points \(z_i\) in two or more dimensions so their distances reflect the input. This also works for the judged similarities of countries on page 78, where the original features need not be available. The lecture’s metric stress is
+
+\formula{\text{Stress} = \sum_{i\ne j} (d_{ij} - \Vert z_i - z_j\Vert)^2.}
+\point{\textbf{Sammon mapping} divides each term by the positive input distance. An error of one unit then costs ten times as much at distance 1 as at distance 10. Deal with duplicates before dividing by small distances.}
+\point{\textbf{Classical scaling} reconstructs centered inner products. Let \(D^2\) denote elementwise squared distances and H = I \(-\) \(11^{\mathsf T}\)/N. Diagonalize \(-\tfrac12HD^2H\). Scale the leading positive eigenvectors by the square roots of their eigenvalues. For Euclidean distances this recovers PCA scores up to an orthogonal transformation.}
+\point{\textbf{Nonmetric scaling} preserves the ordering of dissimilarities. Alternate updating the coordinates and fitting an increasing transformation of the dissimilarities by isotonic regression.}
+A good two-dimensional display can still distort important pairs. Compare fitted distances with observed dissimilarities. A rotation or reflection leaves every fitted distance unchanged, so the orientation of the axes has no inherent meaning.
+
+\topic{27. Nonlinear dimension reduction}
+\slides{Pages 104–105. See [7–9].}
+A folded curve can bring two points close in ordinary distance even when the path along the curve is long. These methods differ in which relationships they try to keep after unfolding the data.
+
+\begin{comparison}{P{105}P{154}P{229}}
+\thcell{Method} &
+  \thcell{What it preserves} &
+  \thcell{Main vulnerability} \\ \hline
+\textbf{Isomap} &
+  Shortest paths on a neighborhood graph approximate geodesic distances. Apply classical MDS. &
+  A shortcut across a fold underestimates path length. A disconnected graph leaves some paths undefined. \\ \hline
+\textbf{Locally linear embedding (LLE)} &
+  Reconstruct each point from neighbors with weights summing to one. Preserve these weights in the embedding. &
+  Noise or poorly chosen neighborhoods can make the local reconstructions unstable. \\ \hline
+\textbf{Local MDS} &
+  Preserve distances of neighboring pairs and repel other pairs. &
+  The balance between attraction and repulsion changes the displayed geometry. \\ \hline
+\end{comparison}
+For LLE, the coordinates come from the smallest nonconstant eigenvectors of \((I-W)^{\mathsf T}(I-W)\), where W contains the reconstruction weights. On the lecture’s sharply curved parabola, local MDS preserves the order along the curve better than classical scaling.
+
+\textbf{Reading t-SNE and UMAP.} Inspect local neighbors across several parameter settings and starts. Cluster area, empty space and distances between islands can change substantially. Check apparent groups in the original data before claiming that they form distinct populations.
+
+
+\newnotespage
+\topic{Linked references}
+The primary source is MFMLAI\_6.pdf, pages 1–105. The lecture draws on Chapters 12 and 14 of The Elements of Statistical Learning. The following readings expand on selected methods and examples.
+
+\begingroup\fontsize{9.1bp}{13.1bp}\selectfont\urlstyle{same}\setlength{\parskip}{12.5bp}
+\entry{1}{James et al. An Introduction to Statistical Learning, chapters 9 and 12.}{https://www.statlearning.com/}
+\entry{2}{Hsu, Chang and Lin. A Practical Guide to Support Vector Classification.}{https://www.csie.ntu.edu.tw/~cjlin/papers/guide/guide.pdf}
+\entry{3}{Hastie, Tibshirani and collaborators. The mda package for discriminant analysis.}{https://cran.r-project.org/package=mda}
+\entry{4}{Gutmann and Hyvärinen. Noise-contrastive estimation.}{https://proceedings.mlr.press/v9/gutmann10a.html}
+\entry{5}{von Luxburg. A Tutorial on Spectral Clustering.}{https://arxiv.org/abs/0711.0189}
+\entry{6}{Hyvärinen and Oja. Independent Component Analysis: Algorithms and Applications.}{https://www.cs.helsinki.fi/u/ahyvarin/papers/NN00new.pdf}
+\entry{7}{van der Maaten and Hinton. Visualizing Data using t-SNE.}{https://www.jmlr.org/papers/v9/vandermaaten08a.html}
+\entry{8}{McInnes, Healy and Melville. UMAP: Uniform Manifold Approximation and Projection for Dimension Reduction.}{https://arxiv.org/abs/1802.03426}
+\entry{9}{Wattenberg, Viégas and Johnson. How to Use t-SNE Effectively.}{https://distill.pub/2016/misread-tsne/}
+\endgroup
+\label{endnotes}
+\end{document}

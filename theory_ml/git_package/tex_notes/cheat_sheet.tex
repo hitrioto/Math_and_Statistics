@@ -1,0 +1,1145 @@
+% Statistical Modeling: illustrated learning cheat sheet.
+% Self-contained source. Compile twice with:
+%   pdflatex cheat_sheet.tex
+% All illustrations are vector drawings in TikZ; no external assets are needed.
+% Standard packages available in full TeX Live and MiKTeX distributions.
+\documentclass[10pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\renewcommand{\familydefault}{\sfdefault}
+\input{glyphtounicode}\pdfgentounicode=1
+\usepackage[a4paper,margin=13mm,top=12mm,bottom=14mm,headheight=12pt,footskip=8mm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc,shapes.geometric}
+\usepackage{tcolorbox}
+\usepackage{tabularx,booktabs,array}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+\hypersetup{
+	pdftitle={Statistical Modeling: An Illustrated Cheat Sheet},
+	pdfauthor={},
+	pdfsubject={Purpose, equations, advantages, disadvantages and tuning choices},
+	colorlinks=true,urlcolor=teal,linkcolor=teal,
+	pdfborder={0 0 0}
+}
+\definecolor{ink}{HTML}{192E40}
+\definecolor{teal}{HTML}{087F8C}
+\definecolor{coral}{HTML}{B65235}
+\definecolor{muted}{HTML}{546473}
+\definecolor{pale}{HTML}{F1F6F7}
+\definecolor{line}{HTML}{CDDADF}
+\definecolor{lavender}{HTML}{66538B}
+\color{ink}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3pt}
+\setlength{\tabcolsep}{4pt}
+\setlength{\abovedisplayskip}{5pt}
+\setlength{\belowdisplayskip}{5pt}
+\setlength{\abovedisplayshortskip}{3pt}
+\setlength{\belowdisplayshortskip}{3pt}
+\renewcommand{\arraystretch}{1.16}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[L]{\sffamily\fontsize{8}{10}\selectfont\color{muted}STATISTICAL MODELING \enspace / \enspace \hyperlink{sheet12.1}{METHOD INDEX}}
+\fancyfoot[R]{\sffamily\fontsize{8}{10}\selectfont\color{muted}\thepage\ / \pageref*{lastsheet}}
+\newcommand{\pagehead}[3]{%
+    \pdfbookmark[1]{#2}{sheet\thepage}%
+	{\sffamily\fontsize{9}{11}\selectfont\bfseries\color{teal}#1}\par
+	\vspace{1mm}
+	{\sffamily\fontsize{23}{26}\selectfont\bfseries #2}\par
+	{\color{muted}#3}\par\vspace{2mm}
+}
+\newcommand{\source}[1]{\hyperlink{ref:#1}{\textsuperscript{\normalfont\scriptsize[#1]}}}
+\newcommand{\modelhead}[3]{%
+	{\sffamily\fontsize{13}{15}\selectfont\bfseries #1\source{#3}}\par
+	{\sffamily\fontsize{8}{10}\selectfont\color{teal}\MakeUppercase{#2}}\par\vspace{1mm}
+}
+\newcommand{\labeltext}[2]{\par\textbf{#1}\enspace #2\par}
+\newcommand{\pros}[1]{\labeltext{\textcolor{teal}{Advantages.}}{#1}}
+\newcommand{\cons}[1]{\labeltext{\textcolor{coral}{Disadvantages.}}{#1}}
+\newcommand{\tune}[1]{\labeltext{Choose.}{#1}}
+\newcommand{\minititle}[1]{\par{\sffamily\bfseries\color{ink}#1}\par}
+\newcommand{\captiontext}[1]{\par\vspace{1mm}{\raggedright\fontsize{8.5}{10.5}\selectfont\color{muted}#1\par}}
+\newcommand{\divider}{\par\vspace{2mm}{\color{line}\hrule height .5pt}\vspace{3mm}}
+\newenvironment{col}{\begin{minipage}[t]{.484\textwidth}\vspace{0pt}}{\end{minipage}}
+\newenvironment{note}{\begin{tcolorbox}[colback=pale,colframe=pale,boxrule=0pt,arc=1mm,left=2.5mm,right=2.5mm,top=1.5mm,bottom=1.5mm]}{\end{tcolorbox}}
+\newcommand{\Apoint}[2]{\fill[teal] ({#1},{#2}) circle[radius=2.1pt];}
+\newcommand{\Bpoint}[2]{\node[regular polygon,regular polygon sides=3,fill=coral,draw=coral,inner sep=.85pt] at ({#1},{#2}) {};}
+\newcommand{\axes}[2]{%
+	\draw[->,color=muted!60,line width=.45pt] (0,0)--(#1,0) node[below right,font=\scriptsize] {$x_1$};
+	\draw[->,color=muted!60,line width=.45pt] (0,0)--(0,#2) node[above left,font=\scriptsize] {$x_2$};
+}
+\newcommand{\refentry}[3]{\hypertarget{ref:#1}{}[#1]~\href{#3}{#2}\par}
+\DeclareMathOperator*{\argmax}{arg\,max}
+\DeclareMathOperator*{\argmin}{arg\,min}
+\newcommand{\assume}[1]{\labeltext{Assumptions.}{#1}}
+\begin{document}
+	\fontsize{10}{12}\selectfont
+
+% Page 01
+\fontsize{10.5}{13.5}\selectfont\setlength{\parskip}{4pt}
+\pagehead{01 \quad LECTURES 1 + 2   /   REGRESSION}{Linear models and prediction}
+{Start with the response. Its units and range determine what a sensible prediction looks like.}
+
+\begin{note}
+\textbf{Notation.} Observation $i$ has features $x_i\in\mathbb R^p$ and response $y_i$. Write $\eta(x)=\beta_0+x^\top\beta$ for the linear predictor and $\mu(x)=E[Y\mid X=x]$ for the conditional mean. Use $n$ training cases.
+\end{note}
+
+\begin{col}
+\minititle{\large Ordinary least squares}
+Predict a continuous response by minimizing the residual sum of squares.
+\[\min_{\beta_0,\beta}\ \mathrm{RSS}=\sum_i(y_i-\eta(x_i))^2.\]
+Holding the other predictors fixed, a one-unit increase in $x_j$ changes the fitted mean by $\beta_j$.
+\assume{Linear conditional mean. Full column rank gives unique coefficients. Classical standard errors require uncorrelated, equal-variance errors.}
+\pros{Interpretable effects in response units.}
+\cons{Sensitive to outliers and collinearity.}
+\tune{Terms, interactions and transformations.}
+\end{col}\hfill
+\begin{col}
+\minititle{\large Poisson regression}
+Model a count over exposure $t_i>0$ using a log link and a fixed offset.
+\[\log\mu_i=\log t_i+\eta(x_i).\]
+A one-unit increase in $x_j$ multiplies the expected rate by $e^{\beta_j}$ at fixed other predictors.
+\assume{Conditionally independent counts. The Poisson variance equals the conditional mean.}
+\pros{Positive predictions and clear rate ratios.}
+\cons{Overdispersion can make standard errors too small. Excess zeros may need a separate model.}
+\tune{Exposure, predictors and dispersion model. Consider negative binomial regression for extra variation.}
+\end{col}\par
+
+\divider
+
+\begin{col}
+{\centering\minititle{Residuals around a line}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\scriptsize,>=Stealth]
+\draw[->,muted] (0,3)--(0,0)--(7,0);
+\draw[teal,thick](0,.4)--(6.7,2.41);
+\foreach \x/\y in {.5/.7,1/.4,1.7/1.5,2.4/1.4,3/.8,3.8/2.2,4.4/1.5,5/2.65,5.6/1.7,6.3/2.55}{
+\draw[dashed,coral](\x,\y)--(\x,{.4+.3*\x});\Apoint{\x}{\y}}
+\node[below] at (3.4,0){predictor};\node[left] at (0,2.8){$y$};
+\end{tikzpicture}\par}\captiontext{Vertical gaps are observed minus fitted values. Squaring gives unusually large errors more influence.}
+\end{col}\hfill
+\begin{col}
+{\centering\minititle{A log link keeps rates positive}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\scriptsize,>=Stealth]
+\draw[->,muted] (0,3)--(0,0)--(7,0);
+\draw[thick,teal,domain=0:6.5] plot (\x,{.25*exp(.37*\x)});
+\foreach \x in {1,3,5}{\draw[dashed,coral](\x,0)--(\x,{.25*exp(.37*\x)});\Apoint{\x}{.25*exp(.37*\x)}}
+\node[below]at(3.4,0){predictor};\node[right]at(0,2.7){expected count per hour};
+\end{tikzpicture}\par}\captiontext{Equal predictor increments give the same rate ratio. The absolute increase grows with the starting rate.}
+\end{col}\par
+
+\divider
+
+\begin{col}
+\minititle{Read the residual plot}
+A curve suggests a missing nonlinear term. A fan suggests changing variance. A high-leverage observation has an unusual predictor combination. Check how much the fit changes when it is omitted before calling it influential.
+\end{col}\hfill
+\begin{col}
+\minititle{Choose the prediction target}
+Squared loss targets the conditional mean. Absolute loss targets a conditional median. For classification with equal mistake costs, choose the class with the highest posterior probability. Even this Bayes rule can make errors when classes overlap.
+\end{col}\par
+
+\begin{note}
+\textbf{Example.} If a machine averages 3 failures per 100 hours, 200 hours at the same rate gives 6 expected failures. A coefficient of $\log(1.5)$ for a hotter setting raises that expectation to 9 at the same exposure.
+\end{note}
+
+
+\divider
+\begin{col}
+\minititle{Check the design matrix}
+With an intercept and $k$ categories, use $k-1$ indicators. Each coefficient compares a level to the omitted reference. Including every indicator makes their sum equal the intercept column.
+\end{col}\hfill
+\begin{col}
+\minititle{Interpret an interaction}
+For $\mu=\beta_0+\beta_1 x+\beta_2 z+\beta_3 xz$ with binary $z$, the slope in $x$ is $\beta_1$ for group 0 and $\beta_1+\beta_3$ for group 1. The group difference depends on $x$.
+\end{col}\par
+\newpage
+
+% Page 02
+\fontsize{10.5}{13.5}\selectfont\setlength{\parskip}{4pt}
+\pagehead{02 \quad LECTURES 1 + 3   /   REGULARIZATION}{Ridge, lasso and elastic net}
+{Shrink coefficients to control prediction variance. Standardize predictors inside each training fold.}
+
+\begin{note}
+\textbf{One objective.} Leave the intercept unpenalized. Minimize
+$\mathrm{RSS}/(2n)+\lambda[(1-\alpha)\|\beta\|_2^2/2+\alpha\|\beta\|_1]$.
+Here $\lambda\ge0$ controls overall shrinkage and $\alpha\in[0,1]$ sets the penalty mix.
+\end{note}
+
+\begin{col}
+\minititle{\large Ridge regression}
+Set $\alpha=0$. With centered $X$ and $y$,
+\[\hat\beta=(X^\top X+n\lambda I)^{-1}X^\top y.\]
+Directions with little data variation shrink most.
+\assume{Many predictors may carry small effects.}
+\pros{Stabilizes correlated predictors and gives a unique solution for positive penalty even if $p>n$.}
+\cons{Usually keeps every predictor.}
+\tune{Select $\lambda$ by validation.}
+\end{col}\hfill
+\begin{col}
+\minititle{\large Lasso regression}
+Set $\alpha=1$. For orthogonal columns with $X^\top X=nI$, each OLS estimate $b$ becomes
+\[\operatorname{sign}(b)\max(|b|-\lambda,0).\]
+\assume{A sparse linear approximation is plausible.}
+\pros{Can remove predictors by setting their coefficients exactly to zero.}
+\cons{Selection may vary across samples when predictors are strongly correlated.}
+\tune{Validate $\lambda$ and check selection stability.}
+\end{col}\par
+
+\divider
+
+\begin{col}
+{\centering\minititle{Ridge shrinks continuously}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\scriptsize,>=Stealth]
+
+\draw[->,muted](0,0)--(6.8,0) node[below left]{$\lambda$};
+\draw[->,muted](0,-1.35)--(0,1.8)node[left]{$\hat\beta_j$};
+\foreach \a/\c in {1.6/teal,.8/lavender,-1.1/coral}{
+\draw[very thick,\c,domain=0:6.4,samples=90] plot (\x,{\a/(1+.65*\x)});}
+\end{tikzpicture}\par}\captiontext{Each curve represents a coefficient. Increasing the penalty pulls all three toward zero.}
+\end{col}\hfill
+\begin{col}
+{\centering\minititle{Lasso can reach zero}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\scriptsize,>=Stealth]
+
+\draw[->,muted](0,0)--(6.8,0) node[below left]{$\lambda$};
+\draw[->,muted](0,-1.35)--(0,1.8)node[left]{$\hat\beta_j$};
+\foreach \a/\c in {1.6/teal,.8/lavender,-1.1/coral}{
+\draw[very thick,\c,domain=0:6.4,samples=90] plot (\x,{sign(\a)*max(abs(\a)-.32*\x,0)});}
+\end{tikzpicture}\par}\captiontext{The coefficient closest to zero disappears first in this orthogonal example.}
+\end{col}\par
+
+\divider
+
+\begin{col}
+\minititle{\large Elastic net}
+Use $0<\alpha<1$ to combine a sparse fit with a quadratic penalty.
+\assume{Correlated groups may contribute together.}
+\pros{Can retain several related predictors.}
+\cons{Two tuning parameters and biased estimates.}
+\tune{Tune both parameters in the inner CV loop. The one-standard-error rule favors the simplest fit within one standard error of the best mean validation loss.}
+\end{col}\hfill
+\begin{col}
+{\centering\minititle{Bias and variance}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\scriptsize,>=Stealth]
+\draw[->,muted] (0,3)--(0,0)--(7,0);
+\draw[teal,thick,domain=.2:6.6]plot(\x,{2.3*exp(-.55*\x)});
+\draw[coral,thick,domain=.2:6.6]plot(\x,{.045*\x*\x});
+\draw[ink,very thick,domain=.2:6.6]plot(\x,{.4+2.3*exp(-.55*\x)+.045*\x*\x});
+\node[teal]at(1.4,.48){bias$^2$};\node[coral]at(5.8,.65){variance};
+\node at (3.3,2.35){test MSE};\node[below]at(3.5,0){flexibility};
+\end{tikzpicture}\par}\captiontext{For a fresh response at fixed inputs, expected squared error equals squared bias plus estimation variance plus irreducible noise. More flexibility often lowers bias and raises variance.}
+\end{col}\par
+
+\begin{note}
+\textbf{Selection check.} An exact fit to training data can coexist with poor predictions. Compare models on the same held-out observations and repeat variable selection inside each fold.
+\end{note}
+
+\newpage
+
+% Page 03
+\fontsize{10.5}{13.5}\selectfont\setlength{\parskip}{4pt}
+\pagehead{03 \quad LECTURE 4   /   NONLINEAR MODELS}{Curves, splines and additive models}
+{Choose how much of the curve each observation can influence, then validate the resulting flexibility.}
+
+\begin{col}
+\minititle{\large Polynomial regression}
+Fit a global curve by linear regression on powers.
+\[\mu(x)=\beta_0+\sum_{j=1}^d\beta_jx^j.\]
+\assume{One polynomial describes the observed range.}
+\pros{Simple to fit. Interactions extend the basis.}
+\cons{High degrees can oscillate near the edges.}
+\tune{Degree and basis. Orthogonal polynomials improve numerical conditioning.}
+\end{col}\hfill
+\begin{col}
+\minititle{\large Smoothing splines}
+Fit a function by trading residuals against curvature.
+\[\min_f\sum_i(y_i-f(x_i))^2+\lambda\int(f''(t))^2\,dt.\]
+\assume{The underlying effect varies smoothly.}
+\pros{Local flexibility with a global smoothness control.}
+\cons{Sharp changes can be blurred.}
+\tune{Use CV or generalized CV for $\lambda$. Larger penalties approach a straight line.}
+\end{col}\par
+
+\divider
+
+\begin{col}
+{\centering\minititle{Global quadratic}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\scriptsize,>=Stealth]
+\draw[->,muted] (0,3)--(0,0)--(7,0);
+\foreach \x/\y in {.3/.6,.8/1.2,1.3/1.8,1.8/2.1,2.4/2.2,3/1.6,3.6/1.2,4.2/.9,4.8/1.2,5.4/1.9,6/2.2,6.6/2.45}{\fill[muted](\x,\y)circle(1.7pt);}
+\draw[very thick,teal,domain=.15:6.7]plot(\x,{1.27+.025*(\x-2)^2+.035*\x});
+\end{tikzpicture}\par}\captiontext{One global bend cannot capture both turns in the data. A higher degree changes the fit across the whole range.}
+\end{col}\hfill
+\begin{col}
+{\centering\minititle{Piecewise cubic spline}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\scriptsize,>=Stealth]
+\draw[->,muted] (0,3)--(0,0)--(7,0);
+\foreach \x/\y in {.3/.6,.8/1.2,1.3/1.8,1.8/2.1,2.4/2.2,3/1.6,3.6/1.2,4.2/.9,4.8/1.2,5.4/1.9,6/2.2,6.6/2.45}{\fill[muted](\x,\y)circle(1.7pt);}
+\foreach \x in {2,4.2}{\draw[dashed,coral](\x,0)--(\x,2.8)node[above]{knot};}
+\draw[teal,very thick](.15,.42)..controls(1,1.7)and(1.42,2.15)..(2,2.15)..controls(2.9,2.15)and(3.35,1)..(4.2,1)..controls(5,1)and(5.5,2.15)..(6.7,2.5);
+\end{tikzpicture}\par}\captiontext{Cubic pieces meet with matching values and first two derivatives. Natural cubic splines have linear tails.}
+\end{col}\par
+
+\divider
+
+\begin{col}
+\minititle{\large Local regression (LOESS)}
+At each target $x_0$, fit a local line using weights that decrease with distance. Predict with its intercept when centered at $x_0$.
+\[\min_{a,b}\sum_i w_i(x_0)[y_i-a-b(x_i-x_0)]^2.\]
+\assume{Nearby cases have similar responses on average.}
+\pros{Adapts to local shape.}
+\cons{Sparse neighborhoods and high dimensions make local estimates unstable.}
+\tune{Span, local degree and robustness weights.}
+\end{col}\hfill
+\begin{col}
+\minititle{\large Generalized additive models}
+Combine interpretable feature effects through a link $g$.
+\[g(\mu(x))=\beta_0+\sum_j f_j(x_j).\]
+Center each smooth to separate it from the intercept.
+\assume{Effects add on the link scale unless interactions are included.}
+\pros{Shows how each predictor contributes.}
+\cons{Correlated smooths can be hard to distinguish.}
+\tune{Response family, link, basis size and smoothing penalties. Add a joint smooth for an interaction.}
+\end{col}\par
+
+\begin{note}
+\textbf{Read a GAM plot.} With a logit link, a rise of $\log 2$ in one smooth doubles the odds at fixed other features. A starting probability of $0.20$ therefore becomes $1/3$. A pointwise band covers a single chosen location, while simultaneous coverage concerns the whole curve.
+\end{note}
+
+
+\divider
+{\centering
+\begin{tikzpicture}[x=1cm,y=.69cm,font=\small]
+\foreach \offset/\title in {0/Underfit,6/Useful smooth,12/Overfit}{
+\begin{scope}[xshift=\offset cm]
+\node at (2.5,2.7){\title};
+\draw[muted!50](0,2.25)--(0,0)--(5,0);
+\foreach \x/\y in {.3/.5,1/1.35,1.6/1.2,2/2,2.6/1.55,3/2.1,3.8/1.2,4.6/.45}{\fill[ink](\x,\y)circle(1.7pt);}
+\end{scope}}
+\draw[thick,coral](.1,1.25)--(4.9,1.25);
+\draw[thick,teal,domain=.1:4.9]plot({6+\x},{1.78-.27*(\x-2.5)^2});
+\draw[thick,coral]plot[smooth]coordinates{(12.3,.5)(13,1.35)(13.6,1.2)(14,2)(14.6,1.55)(15,2.1)(15.8,1.2)(16.6,.45)};
+\end{tikzpicture}\par}
+\captiontext{The same observations admit many curves. Use held-out predictions to decide whether the extra turns improve the fit to new data.}
+\newpage
+\fontsize{10}{12}\selectfont\setlength{\parskip}{3pt}
+
+% Page 04
+\pagehead{04 \quad LECTURES 1 + 2 + 6   /   CLASSIFICATION}{Probabilistic classification}
+{Use class probabilities to separate the statistical prediction from the cost of a wrong decision.}
+
+\begin{note}
+		\textbf{Notation.} $x\in\mathbb R^p$: features; $(x_i,y_i)_{i=1}^n$: training data;
+		$c$: class; $\pi_c$: class prior; $\mu_c,\Sigma_c$: class mean and covariance.
+		$\mathbf1\{\cdot\}$ is an indicator. Hats denote estimates or predictions; fitted
+		parameters are written without hats for readability.
+	\end{note}
+	\begin{col}
+		\modelhead{Logistic regression}{Classification}{1}
+		\labeltext{Purpose / idea.}{Turn a linear feature score into a class probability. For two classes:}
+		\[
+		P(Y=1\mid x)=\frac{1}{1+\exp[-(\beta_0+\beta^\top x)]}.
+		\]
+		Predict class 1 if this probability exceeds a chosen threshold.
+\assume{The binary log-odds are linear in the chosen features.}
+		\pros{Fast, useful baseline; coefficients describe conditional log-odds effects.}
+		\cons{Linear log-odds can underfit; correlated predictors make individual coefficients less stable.}
+		\tune{Penalty and regularization strength; decision threshold. Nonlinear features can extend the model.}
+	\end{col}\hfill
+	\begin{col}
+		\modelhead{Naive Bayes}{Classification}{2}
+		\labeltext{Purpose / idea.}{Combine class priors with feature likelihoods, assuming feature independence \emph{given the class}.}
+		\[
+		\hat y=\argmax_c\left[
+		\log\pi_c+\sum_{j=1}^{p}\log p(x_j\mid Y=c)\right].
+		\]
+\assume{Features are independent within each class.}
+		\pros{Very fast; a useful sparse-text baseline with count-based variants.}
+		\cons{The independence assumption can fail; estimated probabilities may be overconfident.}
+		\tune{Use Gaussian, multinomial or Bernoulli likelihoods. Tune smoothing for sparse counts.}
+	\end{col}
+	\divider
+	\begin{col}
+		\modelhead{LDA}{Linear Discriminant Analysis \enspace / \enspace Classification}{3}
+		\labeltext{Purpose / idea.}{Fit Gaussian classes with a \emph{shared} covariance: $X\mid Y=c\sim\mathcal N(\mu_c,\Sigma)$.}
+		\[
+		\begin{aligned}
+			\delta_c(x)&=x^\top\Sigma^{-1}\mu_c\\[-1pt]
+			&\quad-\tfrac12\mu_c^\top\Sigma^{-1}\mu_c+\log\pi_c.
+		\end{aligned}
+		\]
+\assume{One shared, invertible covariance.}
+		\pros{Shares information across classes; simple linear boundaries and class probabilities.}
+		\cons{Gaussian / equal-covariance assumptions may fail; covariance estimation is unstable when data are scarce.}
+		\tune{Covariance shrinkage and class priors.}
+	\end{col}\hfill
+	\begin{col}
+		\modelhead{QDA}{Quadratic Discriminant Analysis \enspace / \enspace Classification}{3}
+		\labeltext{Purpose / idea.}{Fit a separate Gaussian covariance for each class: $X\mid Y=c\sim\mathcal N(\mu_c,\Sigma_c)$.}
+		\[
+		\begin{aligned}
+			\delta_c(x)&=-\tfrac12\log|\Sigma_c|+\log\pi_c\\[-1pt]
+			&\quad-\tfrac12(x-\mu_c)^\top\Sigma_c^{-1}(x-\mu_c).
+		\end{aligned}
+		\]
+\assume{Each class has an estimable covariance.}
+		\pros{Curved boundaries; allows different class spreads and orientations.}
+		\cons{More parameters than LDA; needs more observations per class to avoid overfitting or singular covariances.}
+		\tune{Covariance regularization.}
+	\end{col}\par
+	\vspace{2mm}
+	\begin{note}
+		For both LDA and QDA, predict $\hat y=\argmax_c\delta_c(x)$.
+		Their Gaussian assumption is \emph{within each class}; neither requires independent features.
+		Logistic regression models $P(Y\mid X)$ directly; the other three first model class-conditional features.
+	\end{note}
+	\vspace{1mm}
+	\begin{col}
+		\centering
+		\begin{tikzpicture}[x=.98cm,y=.90cm,font=\scriptsize]
+			\path[use as bounding box] (-.4,-.35) rectangle (7,3.5);
+			\node[font=\small\sffamily\bfseries] at (3.15,3.3) {LDA: a linear boundary};
+			\axes{6.5}{2.9}
+			\draw[ink,line width=1pt] (3.1,.15)--(3.1,2.8);
+			\foreach \x/\y in {1.3/1.4,1.55/1.8,1.8/1.25,2/1.7,2.2/1.4,1.7/2.05,2.35/1.95,2.4/1.1}
+			{\Apoint{\x}{\y}}
+			\foreach \x/\y in {3.7/.6,4.1/2.55,4.4/1.1,4.8/2.1,3.9/1.6,5.15/1.55,4.55/.5,4.6/2.65}
+			{\Bpoint{\x}{\y}}
+		\end{tikzpicture}
+	\end{col}\hfill
+	\begin{col}
+		\centering
+		\begin{tikzpicture}[x=.98cm,y=.90cm,font=\scriptsize]
+			\path[use as bounding box] (-.4,-.35) rectangle (7,3.5);
+			\node[font=\small\sffamily\bfseries] at (3.15,3.3) {QDA: a quadratic boundary};
+			\axes{6.5}{2.9}
+			\draw[ink,line width=1pt,domain=.15:2.8,samples=60]
+			plot ({3.3-.55*(\x-1.5)^2},\x);
+			\foreach \x/\y in {1.3/1.4,1.55/1.8,1.8/1.25,2/1.7,2.2/1.4,1.7/2.05,2.35/1.95,2.4/1.1}
+			{\Apoint{\x}{\y}}
+			\foreach \x/\y in {3.7/.6,4.1/2.55,4.4/1.1,4.8/2.1,3.9/1.6,5.15/1.55,4.55/.5,4.6/2.65}
+			{\Bpoint{\x}{\y}}
+		\end{tikzpicture}
+	\end{col}
+	\captiontext{Schematic comparison on the same points. Circles and triangles denote two labelled classes;
+		curvature adds flexibility but also increases the amount of data needed.}
+
+\newpage
+
+% Page 05
+\pagehead{05 \quad LECTURES 1 + 2 + 6   /   SUPERVISED LEARNING}{Neighbours and margins}
+{Compare local voting with a decision boundary built from support vectors.}
+
+\begin{col}
+		\modelhead{$k$-nearest neighbours}{Classification / regression}{4}
+		\labeltext{Purpose / idea.}{Use the targets of the $k$ nearest training observations. With uniform weights:}
+		\[
+		\hat P(Y=c\mid x)=\frac1k
+		\sum_{i\in N_k(x)}\mathbf1\{y_i=c\}.
+		\]
+		$N_k(x)$ contains the $k$ nearest neighbours. Choose the class with the largest estimated probability.
+		For regression, average the neighbours' target values.
+\assume{Nearby cases tend to have similar targets.}
+		\pros{Little model fitting; flexible, local decision boundaries.}
+		\cons{Prediction and storage can be costly; irrelevant features and high dimension make distance less useful.}
+		\tune{$k$, distance metric and uniform versus distance weights. Scale numerical features appropriately.}
+		\begin{note}
+			\textbf{Complexity.} Small $k$ gives a more variable, local fit. Larger $k$ smooths predictions and can miss local structure.
+		\end{note}
+	\end{col}\hfill
+	\begin{col}
+		\modelhead{Support Vector Machine}{Classification / regression}{5}
+		\labeltext{Purpose / idea.}{Balance a wide separating margin against margin violations. For binary classification, $y_i\in\{-1,+1\}$:}
+		\[
+		\begin{aligned}
+			\min_{w,b}\quad &\tfrac12\|w\|^2+
+			C\sum_{i=1}^{n}\max\{0,1-y_i f(x_i)\},\\[-1pt]
+			&f(x)=w^\top\phi(x)+b,\qquad
+			\hat y=\operatorname{sign}f(x).
+		\end{aligned}
+		\]
+		$\phi$ maps features; a kernel computes its inner products.
+\assume{The chosen feature space admits a useful margin.}
+		\pros{Useful in high dimensions; kernels allow nonlinear boundaries.}
+		\cons{Kernel fitting can be expensive at large $n$; class probabilities require additional calibration.}
+		\tune{$C$, kernel and RBF width parameter $\gamma$. Scale features. SVR is the regression variant.}
+		\begin{note}
+			\textbf{Complexity.} Larger $C$ penalizes violations more strongly: weaker regularization. Support vectors can lie on or inside the margin.
+		\end{note}
+	\end{col}
+	\divider
+	\begin{col}
+		\centering
+		\begin{tikzpicture}[x=1.2cm,y=1.2cm,font=\scriptsize]
+			\path[use as bounding box] (-.35,-.4) rectangle (5.55,4.3);
+			\node[font=\small\sffamily\bfseries] at (2.6,4.05) {$k=5$: three circles, two triangles};
+			\axes{5.1}{3.7}
+			\draw[muted,dashed] (2.6,2.1) circle[radius=.65];
+			\foreach \x/\y in {2.3/2.4,2.2/1.75,3.05/2.25,.7/2.7,1/1.2,1.6/2.9,1.3/.6}
+			{\Apoint{\x}{\y}}
+			\foreach \x/\y in {2.85/1.7,2.9/2.62,4/3,4.2/1.2,3.7/2.2,3.5/.65}
+			{\Bpoint{\x}{\y}}
+			\node[star,star points=5,fill=ink,inner sep=2.3pt] at (2.6,2.1) {};
+			\draw[->,muted] (3.45,1.47)--(2.7,2.02);
+			\node[anchor=west] at (3.35,1.35) {new $x$};
+		\end{tikzpicture}
+		\captiontext{The dashed circle encloses the five nearest points. Uniform voting assigns the new point to the circle class.}
+	\end{col}\hfill
+	\begin{col}
+		\centering
+		\begin{tikzpicture}[x=1.2cm,y=1.2cm,font=\scriptsize]
+			\path[use as bounding box] (-.35,-.4) rectangle (5.55,4.3);
+			\node[font=\small\sffamily\bfseries] at (2.6,4.05) {A wide margin between classes};
+			\axes{5.1}{3.7}
+			\fill[pale] (1.8,.15) rectangle (3.2,3.5);
+			\draw[ink,line width=1pt] (2.5,.15)--(2.5,3.5);
+			\draw[muted,dashed] (1.8,.15)--(1.8,3.5);
+			\draw[muted,dashed] (3.2,.15)--(3.2,3.5);
+			\foreach \x/\y in {.7/.8,1.1/2.1,1.4/3.1,1.8/1.2,1.8/2.8}
+			{\Apoint{\x}{\y}}
+			\foreach \x/\y in {3.2/1.9,3.7/2.9,4.3/1.2,4/3.4,4.5/2.2}
+			{\Bpoint{\x}{\y}}
+			\foreach \x/\y in {1.8/1.2,1.8/2.8,3.2/1.9}
+			{\draw[ink,line width=.65pt] (\x,\y) circle[radius=4.6pt];}
+			\draw[<->,ink] (1.8,.55)--(3.2,.55) node[midway,above,font=\scriptsize] {margin};
+		\end{tikzpicture}
+		\captiontext{Solid line: decision boundary. Dashed lines: margins. Ringed points are support vectors in this separable illustration.}
+	\end{col}\par
+	\vspace{4mm}
+	\begin{col}
+		\minititle{What does proximity mean?}
+		Euclidean distance is
+		\[
+		d(x,z)=\sqrt{\sum_{j=1}^{p}(x_j-z_j)^2}.
+		\]
+		Large numerical units can dominate this distance. A common transformation is
+		$x'_j=(x_j-\bar x_j)/s_j$, using training-set means and standard deviations.
+		Choose a metric that reflects meaningful similarity.
+	\end{col}\hfill
+	\begin{col}
+		\minititle{What does an RBF kernel do?}
+		\[
+		K(x,z)=\exp\!\left(-\gamma\|x-z\|^2\right).
+		\]
+		Nearby points have higher similarity. Larger $\gamma$ makes similarity decay faster, allowing more local, intricate boundaries. Tune $\gamma$ jointly with $C$.
+		The kernel replaces an explicit calculation of $\phi(x)^\top\phi(z)$.
+	\end{col}\par
+	\vspace{3mm}
+
+\begin{note}
+\textbf{Support vector regression (SVR).} Balance a small weight norm against an error cost $C\sum_i\max(0,|y_i-f(x_i)|-\epsilon)$. Errors inside the tube cost zero. With $\epsilon=2$, residuals of $1,-2,-5$ contribute $0,0,3$ before multiplying by $C$. Tune the tube width in response units. A wider tube ignores more small errors.
+\end{note}
+
+\newpage
+
+% Page 06
+\pagehead{06 \quad LECTURE 5   /   TREES}{Trees, bagging and random forests}
+{A split creates two regions. Averaging many different partitions can stabilize the prediction.}
+
+\begin{col}
+		\modelhead{Decision trees}{Classification / regression}{6}
+		\labeltext{Purpose / idea.}{Recursively split features into regions; each leaf predicts a class distribution or numerical value.}
+		\[
+		\begin{aligned}
+			s^*&=\argmin_s\left[
+			\frac{n_L}{n_A}I(L)+\frac{n_R}{n_A}I(R)\right],\\[-1pt]
+			I(A)&=1-\sum_c p_{c,A}^{\,2}\quad\text{(Gini impurity).}
+		\end{aligned}
+		\]
+		$n_A=n_L+n_R$ is the parent-node count; $p_{c,A}$ is the proportion of class $c$ in node $A$.
+		Squared-error regression uses within-node variance.
+\assume{Local groups have similar outcomes.}
+		\pros{Shallow trees are interpretable; capture interactions without feature standardization.}
+		\cons{Deep trees overfit and are unstable; usual axis-aligned splits give abrupt, piecewise-constant predictions.}
+		\tune{Maximum depth, minimum leaf size, pruning.}
+	\end{col}\hfill
+	\begin{col}
+		\modelhead{Bagging}{Ensemble technique \enspace / \enspace Classification / regression}{7}
+		\labeltext{Purpose / idea.}{Fit base models separately on bootstrap samples (sampling with replacement), then combine predictions.}
+		\[
+		\hat f(x)=\frac1B\sum_{b=1}^{B}\hat f_b(x)
+		\qquad\text{(regression).}
+		\]
+		For classification, vote on labels or average class probabilities and choose the largest.
+\assume{Bootstrap sampling respects the data structure.}
+		\pros{Reduces variance of unstable learners; base models can be trained in parallel.}
+		\cons{Adds computation and reduces interpretability; little benefit when errors are highly correlated or bias is large.}
+		\tune{Base learner, number of models $B$, sample size. Scaling requirements depend on the base learner.}
+	\end{col}
+	\divider
+	\begin{col}
+		\modelhead{Random forests}{Classification / regression}{8}
+		\labeltext{Purpose / idea.}{Bag trees and consider a random feature subset \emph{at each split}, reducing correlation between trees.}
+		\[
+		\hat p(c\mid x)=\frac1B\sum_{b=1}^{B}\hat p_b(c\mid x),
+		\qquad \hat y=\argmax_c\hat p(c\mid x).
+		\]
+		Shown: probability averaging; label voting is another common formulation. Regression averages tree predictions.
+\assume{Different feature subsets carry predictive signal.}
+		\pros{Captures nonlinear interactions; usually more stable than a single deep tree.}
+		\cons{Harder to explain than one tree; large forests cost memory and prediction time.}
+		\tune{Tree count, features per split, depth, leaf size. Standardization is usually unnecessary.}
+	\end{col}\hfill
+\begin{col}
+\minititle{\large Out-of-bag evaluation}
+A tree trained on $n$ draws with replacement misses a given case with probability
+\[(1-1/n)^n\longrightarrow e^{-1}\approx0.368.\]
+Predict each training case using only trees that omitted it. Aggregate these predictions to estimate error.
+\assume{Rows are exchangeable sampling units.}
+\pros{Reuses observations for validation.}
+\cons{Repeated tuning on this error can introduce optimism. Grouped data need group-aware splits.}
+\end{col}\par
+
+\divider
+
+\begin{col}
+\centering
+		\begin{tikzpicture}[x=1cm,y=1cm,font=\scriptsize,
+			box/.style={draw=line,fill=pale,rounded corners=1mm,minimum width=1.45cm,minimum height=.62cm,align=center},
+			arr/.style={-{Stealth[length=1.5mm]},draw=muted}]
+			\path[use as bounding box] (0,-.1) rectangle (8.6,3.75);
+			\node[font=\small\sffamily\bfseries] at (4.3,3.48) {Bagging: fit separately};
+			\node[box] (data) at (.85,1.7) {training\\data};
+			\node[box] (m1) at (3.5,2.7) {bootstrap 1\\model 1};
+			\node[box] (m2) at (3.5,1.7) {bootstrap 2\\model 2};
+			\node[box] (m3) at (3.5,.7) {bootstrap 3\\model 3};
+			\node[box] (out) at (6.65,1.7) {average\\or vote};
+			\foreach \i in {1,2,3}{\draw[arr] (data)--(m\i);\draw[arr] (m\i)--(out);}
+		\end{tikzpicture}\captiontext{A bootstrap sample can contain a row several times. A random forest also samples candidate features at every split.}
+\end{col}\hfill
+\begin{col}
+\minititle{Why diversity matters}
+If trees have variance $\sigma^2$ and common pairwise correlation $\rho$, the variance of their average is
+\[\sigma^2[\rho+(1-\rho)/B].\]
+At $\rho=0.2$ and $B=100$, the variance is $0.208\sigma^2$. Even infinitely many trees leave $0.2\sigma^2$. Trying fewer features can reduce correlation but may weaken each tree.
+\end{col}\par
+
+\begin{note}
+\textbf{Pruning.} Grow a large tree and select a subtree by minimizing $\mathrm{RSS}(T)+\alpha |T|$ for regression, with $|T|$ terminal nodes. Choose $\alpha$ by CV. If a split saves 8 RSS units and adds one leaf, a penalty of 10 favors removing it.
+\end{note}
+
+\newpage
+
+% Page 07
+\pagehead{07 \quad LECTURE 5   /   ENSEMBLES}{Boosting and Bayesian trees}
+{A boosted tree corrects the current prediction. A Bayesian tree ensemble repeatedly revises its components.}
+
+\begin{col}
+\minititle{\large Gradient boosting}
+At round $t$, fit a tree to the negative loss gradients
+\[r_i=-\left.\frac{\partial L(y_i,F)}{\partial F}\right|_{F=F_{t-1}(x_i)}.\]
+For half squared loss this is $y_i-F_{t-1}(x_i)$. For binary log loss on the logit scale it is $y_i-p_i$.
+\assume{Small trees can capture remaining patterns.}
+\pros{Adapts to several prediction losses.}
+\cons{Long runs can fit noise.}
+\tune{Learning rate, depth, rounds and validation-based early stopping.}
+\end{col}\hfill
+\begin{col}
+\modelhead{XGBoost}{Regularized gradient boosting \enspace / \enspace tree booster}{9}
+		\labeltext{Purpose / idea.}{Add trees sequentially using loss gradients and second derivatives to improve the current score.}
+		\[
+		\begin{aligned}
+			F_t(x)&=F_{t-1}(x)+\eta f_t(x),\\[-1pt]
+			\Omega(f)&=\gamma L+\frac{\lambda}{2}\sum_{j=1}^{L}w_j^2.
+		\end{aligned}
+		\]
+		Training balances prediction loss and tree penalties.
+		$\eta$: learning rate; $L$: leaf count; $w_j$: leaf score.
+		$\gamma$ penalizes leaf count; $\lambda$ penalizes squared leaf scores (L2). Optional L1 regularization is omitted.
+\assume{A sum of trees approximates the target score.}
+		\pros{Flexible nonlinear predictions; explicit controls on model complexity and different loss choices.}
+		\cons{Many interacting settings; boosting rounds depend on earlier rounds.}
+		\tune{Learning rate, tree count / early stopping, depth, subsampling and penalties.\source{10}}
+\end{col}\par
+
+\divider
+
+\begin{col}
+\centering
+		\begin{tikzpicture}[x=1cm,y=1cm,font=\scriptsize,
+			box/.style={draw=line,fill=pale,rounded corners=1mm,minimum width=1.45cm,minimum height=.72cm,align=center},
+			arr/.style={-{Stealth[length=1.5mm]},draw=muted}]
+			\path[use as bounding box] (0,-.1) rectangle (8.6,3.75);
+			\node[font=\small\sffamily\bfseries] at (4.3,3.48) {Boosting: improve sequentially};
+			\node[box] (f0) at (1.1,1.9) {initial score\\$F_0$};
+			\node[box] (f1) at (4.1,1.9) {updated score\\$F_1$};
+			\node[box] (f2) at (7.1,1.9) {updated score\\$F_2$};
+			\draw[arr] (f0)--(f1) node[midway,above=2mm] {$+\eta f_1$};
+			\draw[arr] (f1)--(f2) node[midway,above=2mm] {$+\eta f_2$};
+			\node[align=center,text width=7cm,color=muted] at (4.3,.55)
+			{Each new tree uses loss derivatives\\at the current prediction.};
+		\end{tikzpicture}\captiontext{With $y=1$ and current probability $0.2$, the negative gradient is $0.8$. At probability $0.9$ it drops to $0.1$. Apply the sigmoid to the final logit to obtain a probability.}
+\end{col}\hfill
+\begin{col}
+\minititle{What makes a useful split?}
+For a candidate leaf, sum loss gradients $G$ and curvatures $H$. With the L2 penalty shown above and $H+\lambda>0$, its unshrunk score is
+\[w^*=-G/(H+\lambda).\]
+At $G=-6$, $H=4$ and $\lambda=2$, the score is 1. With $\eta=0.1$, the prediction increases by 0.1 on the score scale. The split must also justify the extra leaf penalty.
+\end{col}\par
+
+\divider
+
+\begin{col}
+\minititle{\large BART}
+Bayesian additive regression trees represent a response as $Y=\sum_{b=1}^B g_b(x)+\epsilon$. Update one tree using residuals from all the others. Average posterior draws.
+\assume{Priors favor many small contributions. Standard regression BART uses Gaussian errors.}
+\pros{Posterior draws quantify uncertainty.}
+\cons{Sampling can be slow and prior-sensitive.}
+\tune{Tree count, prior shrinkage and chain diagnostics.}
+\end{col}\hfill
+\begin{col}
+\minititle{Interpreting a fitted ensemble}
+\labeltext{Permutation importance.}{Shuffle one predictor on held-out data and measure the loss increase. Correlated substitutes can hide its importance.}
+\labeltext{Partial dependence.}{Average predictions while varying a feature. Check whether the resulting feature combinations occur in the data.}
+\labeltext{Attribution.}{SHAP distributes a prediction difference relative to a baseline. The result depends on the background distribution and treatment of correlated features. Predictive contributions alone cannot establish cause.}
+\end{col}\par
+
+\begin{note}
+\textbf{Uncertainty.} A credible interval for the mean describes uncertainty in the fitted signal. A future response also includes observation noise. For a held-out calibration method, see page 9.
+\end{note}
+
+\newpage
+
+% Page 08
+\fontsize{10.5}{13.5}\selectfont\setlength{\parskip}{4pt}
+\pagehead{08 \quad LECTURE 3   /   MODEL SELECTION}{Validation and resampling}
+{Define the future prediction task before deciding which observations can share a training fold.}
+
+\begin{note}
+\textbf{Keep evaluation independent.}\source{15} Reserve the test set before exploring candidate fits. Learn imputation, scaling, PCA, feature selection and model parameters on the training portion of each split. Apply those fitted steps unchanged to its validation portion.
+\end{note}
+
+\begin{col}
+{\centering\minititle{Five-fold cross-validation}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\scriptsize,>=Stealth]
+
+\foreach \i in {1,...,5}{
+\node[left]at(0,{-.48*\i}){run \i};
+\foreach \j in {1,...,5}{
+\ifnum\i=\j\def\shade{teal}\else\def\shade{line}\fi
+\fill[\shade,rounded corners=1pt]({1.12*\j-1.1},{-.48*\i-.18})rectangle++(1.05,.36);}}
+\node[teal]at(1.25,-3){validation};\node[muted]at(4.4,-3){training};
+\end{tikzpicture}\par}\captiontext{Each column is a fixed group of observations. Every case receives one prediction from a model fitted without its fold.}
+\end{col}\hfill
+\begin{col}
+\minititle{Estimate future loss}
+For validation sets $V_k$ and predictions trained without fold $k$, use
+\[\widehat R=\frac1n\sum_{k=1}^K\sum_{i\in V_k}L(y_i,\hat f_{-k}(x_i)).\]
+This weights folds by their sizes. Leave-one-out uses $K=n$ and trains on $n-1$ cases each time. The training sets overlap heavily, so fold errors are dependent.
+\end{col}\par
+
+\divider
+
+\begin{col}
+\minititle{Nested cross-validation}
+\labeltext{Outer loop.}{Hold out a fold to estimate the performance of the entire selection procedure.}
+\labeltext{Inner loop.}{On the remaining observations, compare settings, choose one and refit it on all outer training data.}
+\labeltext{Evaluate.}{Score the outer fold once. Repeat across outer folds. For deployment, repeat selection and fitting on the available development data.}
+\end{col}\hfill
+\begin{col}
+\minititle{Choose the split unit}
+\labeltext{Repeated measurements.}{For new-person prediction, keep all records of one person together.}
+\labeltext{Time series.}{Train on earlier periods and validate on later periods. Match the forecast horizon.}
+\labeltext{Rare classes.}{Stratify when compatible with the sampling design. Check that each fold contains enough events to estimate the metric.}
+\end{col}\par
+
+\divider
+
+\begin{col}
+\minititle{\large Bootstrap}
+Sample $n$ units with replacement, recompute statistic $T_b$ and take the spread across $B$ draws.
+\[\widehat{\mathrm{SE}}=\sqrt{\frac{\sum_b(T_b-\bar T)^2}{B-1}}.\]
+\assume{Resampled units reproduce the sampling design.}
+\pros{Estimates uncertainty for many statistics.}
+\cons{Rare patterns absent from the sample cannot reappear.}
+\tune{Resampling unit, interval type and number of replicates.}
+\end{col}\hfill
+\begin{col}
+\minititle{Compare models on equal terms}
+For maximized log likelihood $\ell$ and $d$ estimated parameters,
+\[\mathrm{AIC}=-2\ell+2d,\qquad \mathrm{BIC}=-2\ell+d\log n.\]
+Prefer smaller values on comparable likelihoods fitted to the same observations and response. BIC penalizes an extra parameter more than AIC when $n>e^2$.
+\minititle{Permutation check}
+If labels are exchangeable under the null, shuffle labels, repeat the complete fitting procedure and compare the observed score with the shuffled scores. Preserve blocks when the null requires them.
+\end{col}\par
+
+\begin{note}
+\textbf{One-standard-error example.} The lowest CV loss is $0.18$ with estimated SE $0.02$. A simpler model scoring $0.195$ is within the cutoff $0.20$. A score of $0.207$ falls outside it. This is a selection heuristic.
+\end{note}
+
+\newpage
+
+% Page 09
+\fontsize{10.5}{13.5}\selectfont\setlength{\parskip}{4pt}
+\pagehead{09 \quad LECTURES 1 + 2 + 5   /   EVALUATION}{From predictions to decisions}
+{Evaluate continuous predictions, rankings, probabilities and final decisions with different tools.}
+
+\begin{col}
+{\centering\minititle{A threshold produces a confusion matrix}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\scriptsize,>=Stealth]
+
+\node at (2.9,2.95){predicted};\node at(1.45,2.47){positive};\node at(4.35,2.47){negative};
+\foreach \x/\y/\v/\c in {0/1/TP: 30/teal,2.9/1/FN: 10/coral,0/0/FP: 20/coral,2.9/0/TN: 140/teal}{
+\fill[\c!12](\x,\y)rectangle++(2.84,.94);\node[\c,font=\bfseries] at ({\x+1.42},{\y+.47}){\v};}
+\node[left]at(0,1.5){actual $+$};\node[left]at(0,.5){actual $-$};
+\end{tikzpicture}\par}\captiontext{Among 200 cases, the model finds 30 of 40 positives. Of 50 positive predictions, 30 are correct.}
+\end{col}\hfill
+\begin{col}
+\minititle{Keep the denominators straight}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llr@{}}
+\toprule Measure & Definition & Example\\\midrule
+Accuracy & $(TP+TN)/n$ & $85\%$\\
+Recall & $TP/(TP+FN)$ & $75\%$\\
+Precision & $TP/(TP+FP)$ & $60\%$\\
+Specificity & $TN/(TN+FP)$ & $87.5\%$\\
+$F_1$ & $2TP/(2TP+FP+FN)$ & $66.7\%$\\\bottomrule
+\end{tabular*}
+\par An always-negative classifier already reaches $80\%$ accuracy here and misses all 40 positives.
+\end{col}\par
+
+\divider
+
+\begin{col}
+{\centering\minititle{ROC curve across thresholds}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\scriptsize,>=Stealth]
+
+\draw[->,muted](0,3.55)--(0,0)--(5.4,0);\draw[dashed,muted](0,0)--(5,3.2);
+\draw[teal,very thick](0,0)--(.625,2.4)--(1.75,2.85)--(3.2,3.12)--(5,3.2);
+\Bpoint{.625}{2.4}\node[right,coral]at(.75,2.15){$(0.125,0.75)$};
+\node[left]at(0,3.2){1};\node[left]at(0,1.6){TPR};\node[below]at(5,0){1};\node[below]at(2.5,0){false positive rate};
+\end{tikzpicture}\par}\captiontext{The marked point uses the matrix above. The other thresholds are illustrative. Lowering the threshold can raise both rates.}
+\end{col}\hfill
+\begin{col}
+\minititle{Ranking and calibration}
+ROC AUC measures the probability that a random positive outranks a random negative, giving half credit for ties. For rare positives inspect precision versus recall as well.
+\par Calibration asks whether about $20\%$ of cases assigned $p=0.2$ are positive. Binary log loss is
+\[-\frac1n\sum_i[y_i\log p_i+(1-y_i)\log(1-p_i)].\]
+A confident mistake incurs a large penalty. Good ranking alone does not ensure calibration.
+\end{col}\par
+
+\begin{note}
+\textbf{Cost-sensitive threshold.} With calibrated probabilities, constant error costs and zero cost for correct decisions, predict positive if $p>C_{FP}/(C_{FP}+C_{FN})$. If missing a positive costs four times as much as a false alarm, the threshold is $1/5$.
+\end{note}
+
+\begin{col}
+\minititle{Regression error}
+With held-out residuals $e_i=y_i-\hat y_i$,
+\[\mathrm{MAE}=\frac{\sum_i|e_i|}{n},\qquad \mathrm{RMSE}=\sqrt{\frac{\sum_i e_i^2}{n}}.\]
+For errors $0,0,6$, MAE is 2 and RMSE is $\sqrt{12}$. Both have response units. RMSE emphasizes large misses.
+\end{col}\hfill
+\begin{col}
+\minititle{Split conformal intervals}
+Fit on a separate training set. Sort $m$ calibration absolute residuals and take rank $\lceil(m+1)(1-\alpha)\rceil$ as radius $q$, using infinity if the rank exceeds $m$. Under exchangeability, $\hat f(x)\pm q$ has at least $1-\alpha$ marginal coverage for a new response. Subgroup coverage can differ.
+\end{col}\par
+
+
+\divider
+\begin{col}
+\minititle{Compare with a constant prediction}
+For a nonconstant test response,
+\[R^2=1-\frac{\sum_i e_i^2}{\sum_i(y_i-\bar y_{\rm test})^2}.\]
+A negative value means larger squared error than predicting the test-set mean. For a deployable baseline, also score a constant learned on training data.
+\end{col}\hfill
+\begin{col}
+\minititle{What if the positive rate changes?}
+At the illustrated threshold, recall is $0.75$ and the false positive rate is $0.125$. If those rates hold with only $4\%$ positives, the expected precision becomes
+\[\frac{0.75(0.04)}{0.75(0.04)+0.125(0.96)}=0.20.\]
+A change in prevalence alone can make most alerts false.
+\end{col}\par
+\newpage
+\fontsize{9.25}{10.8}\selectfont\setlength{\parskip}{2pt}
+
+% Page 10
+\pagehead{10 \quad LECTURE 6   /   UNSUPERVISED LEARNING}{Clustering and mixtures}
+{Choose a distance that reflects the problem. A cluster can change when units, features or scaling change.}
+
+\begin{col}
+\minititle{\large $k$-means}
+Alternate nearest-center assignment with updating each center to its group mean.
+\[\min_{C,m}\sum_i\|x_i-m_{C(i)}\|^2.\]
+\assume{Squared Euclidean distance is meaningful.}
+\pros{Simple and fast for compact groups.}
+\cons{Sensitive to outliers and initial centers.}
+\tune{Cluster count $K$, scaling and restarts.}
+\end{col}\hfill
+\begin{col}
+\modelhead{$k$-medoids}{Clustering}{12}
+		\labeltext{Purpose / idea.}{Represent each cluster by an actual observation, its medoid; assign points to their nearest medoid.}
+		\[
+		\min_{\substack{M\subseteq\{x_1,\ldots,x_n\}\\ |M|=K}}
+		\sum_{i=1}^{n}\min_{m\in M}d(x_i,m).
+		\]
+		$M$ is the set of medoids; $d$ is the chosen dissimilarity.
+\assume{An observed exemplar represents each group.}
+		\pros{Real, interpretable exemplars; flexible distances and often more resistance to outliers than $k$-means.}
+		\cons{Can be expensive on large datasets; requires $K$, and heuristic solvers may find local optima.}
+		\tune{$K$, distance, initialization and solver.}
+\end{col}\par
+
+\begin{col}
+{\centering\minititle{One cluster, two representatives}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\scriptsize,>=Stealth]
+
+\draw[muted](0,1)--(7,1);\foreach \x in {0,1,2,3,10}{\Apoint{.6*\x+.4}{1}\node[below]at({.6*\x+.4},.9){\x};}
+\draw[thick,ink](1.6,1)circle(4pt);\draw[<-](1.6,1.2)--(.95,1.88)node[above]{medoid 2};
+\Bpoint{2.32}{1}\draw[<-,coral](2.32,1.2)--(3.2,1.88)node[above]{mean 3.2};
+\end{tikzpicture}\par}\captiontext{The point at 10 pulls the mean to the right. With absolute distances, the middle observation minimizes the total distance.}
+\end{col}\hfill
+\begin{col}
+\minititle{How many clusters?\source{11}}
+Let $a$ be mean distance to cluster peers and $b$ the smallest mean distance to a different cluster. The silhouette is $(b-a)/\max(a,b)$ when the denominator is positive. Near 1 suggests separation. Negative values flag possible misassignments. 
+\end{col}\par
+
+\divider
+
+\begin{col}
+\modelhead{Gaussian mixture model}{Density estimation / soft clustering}{13}
+		\labeltext{Purpose / idea.}{Model a density as a weighted sum of Gaussians; usually fit by expectation--maximization (EM).}
+		\[
+		p(x)=\sum_{k=1}^{K}\pi_k\mathcal N(x\mid\mu_k,\Sigma_k),
+		\qquad \sum_k\pi_k=1,\ \pi_k\ge0.
+		\]
+		Posterior membership is
+		$r_{ik}=\pi_k\mathcal N(x_i\mid\mu_k,\Sigma_k)/p(x_i)$.
+\assume{Gaussian components approximate the density.}
+		\pros{Soft memberships express overlap; full covariances allow elliptical components.}
+		\cons{Components may not match meaningful groups; local optima and near-singular covariances need care.}
+		\tune{$K$, covariance structure, regularization, restarts.}
+\end{col}\hfill
+\begin{col}
+\modelhead{Hierarchical clustering}{Clustering \enspace / \enspace agglomerative version}{14}
+		\labeltext{Purpose / idea.}{Start with one cluster per observation. Repeatedly merge the closest clusters to build a dendrogram.}
+		\[
+		D(A,B)=\frac{1}{|A||B|}
+		\sum_{i\in A}\sum_{j\in B}d(x_i,x_j)
+		\quad\text{(average linkage).}
+		\]
+		Merge the pair minimizing $D$; cut the tree for a partition.
+\assume{The chosen linkage reflects useful nested structure.}
+		\pros{Shows groups at several resolutions; choose the final cluster count after building the hierarchy.}
+		\cons{Early merges cannot be undone; distance / linkage choices matter, and large datasets can be costly.}
+		\tune{Metric, linkage and cut height or cluster count. Ward linkage instead minimizes the increase in within-cluster sum of squares; use Euclidean geometry.}
+\end{col}\par
+
+\begin{col}
+\centering
+		\begin{tikzpicture}[x=1.23cm,y=.96cm,font=\scriptsize]
+			\path[use as bounding box] (-.3,-.25) rectangle (5.8,3.25);
+			\node[font=\small\sffamily\bfseries] at (2.7,3.05) {Gaussian components can overlap};
+			\axes{5.3}{2.7}
+			\begin{scope}[rotate around={25:(2,1.55)}]
+				\draw[teal,line width=.9pt,fill=teal,fill opacity=.05] (2,1.55) ellipse (1.3 and .65);
+				\draw[teal,line width=.5pt] (2,1.55) ellipse (.85 and .42);
+			\end{scope}
+			\begin{scope}[rotate around={-28:(3.3,1.55)}]
+				\draw[coral,line width=.9pt,dashed,fill=coral,fill opacity=.04] (3.3,1.55) ellipse (1.3 and .65);
+				\draw[coral,line width=.5pt,dashed] (3.3,1.55) ellipse (.85 and .42);
+			\end{scope}
+			\node[teal] at (.95,2.6) {component 1};
+			\node[coral] at (4.35,2.6) {component 2};
+			\node[muted] at (2.7,.4) {contours, not hard cluster boundaries};
+		\end{tikzpicture}
+\end{col}\hfill
+\begin{col}
+\centering
+		\vspace{1mm}
+		\begin{tikzpicture}[x=1.05cm,y=.84cm,font=\scriptsize]
+			\path[use as bounding box] (-.8,-.5) rectangle (6.6,4.4);
+			\node[font=\small\sffamily\bfseries] at (2.9,4.1) {Cutting a hierarchy into two clusters};
+			\draw[->,muted!70] (-.1,0)--(-.1,3.5);
+			\node[rotate=90,muted] at (-.55,1.8) {merge dissimilarity};
+			\draw[teal,line width=.9pt] (.5,0)--(.5,.6)--(1.5,.6)--(1.5,0);
+			\draw[teal,line width=.9pt] (1,.6)--(1,1.8)--(2.5,1.8)--(2.5,0);
+			\draw[coral,line width=.9pt] (3.5,0)--(3.5,.8)--(4.5,.8)--(4.5,0);
+			\draw[coral,line width=.9pt] (4,.8)--(4,1.4)--(5.5,1.4)--(5.5,0);
+			\draw[ink,line width=.9pt] (1.75,1.8)--(1.75,3.1)--(4.75,3.1)--(4.75,1.4);
+			\draw[muted,dashed] (.15,2.35)--(6,2.35);
+			\node[anchor=west,muted] at (5.75,2.6) {cut};
+			\foreach \x/\name in {.5/A,1.5/B,2.5/C,3.5/D,4.5/E,5.5/F}
+			{\node[below] at (\x,0) {\name};}
+		\end{tikzpicture}
+		\captiontext{Each leaf is an observation. A horizontal cut below the final merge separates \{A,B,C\} from \{D,E,F\}.}
+\end{col}\par
+
+\begin{note}
+\textbf{Spectral clustering.} Build a graph of nearby points with symmetric weights $W$ and degree matrix $D$. Small-eigenvalue directions of $D-W$ vary slowly across strong edges. Cluster the embedded rows with $k$-means. Graph connectivity and neighborhood size affect the result.
+\end{note}
+
+\newpage
+\fontsize{10}{12}\selectfont\setlength{\parskip}{3pt}
+
+% Page 11
+\pagehead{11 \quad LECTURES 3 + 6   /   DIMENSION REDUCTION}{Components and embeddings}
+{Choose whether the representation should reconstruct the inputs, predict an outcome or reveal neighborhoods.}
+
+\begin{col}
+		\modelhead{Principal Component Analysis}{Dimensionality reduction}{16}
+		\labeltext{Purpose / idea.}{Find orthogonal directions of maximum variance; keep the leading $q$ directions. For covariance matrix $S$:}
+		\[
+		SV_q=V_q\Lambda_q,\qquad z=V_q^\top(x-\bar x).
+		\]
+		$V_q$ has orthonormal columns: the $q$ leading eigenvectors.
+		$\Lambda_q=\operatorname{diag}(\lambda_1,\ldots,\lambda_q)$; $z$ is the reduced representation. With $\lambda_1\ge\cdots\ge\lambda_p$,
+		retained variance is $\sum_{j=1}^{q}\lambda_j/\sum_{j=1}^{p}\lambda_j$.
+\assume{High-variance directions carry useful structure.}
+		\pros{Compresses correlated features; gives uncorrelated component scores and useful low-dimensional views.}
+		\cons{Variance need not predict the target; linear combinations can be hard to interpret and are sensitive to units and outliers.}
+		\tune{$q$ or a retained-variance target. Always centre; standardize if units should not dominate. PCA does not use class labels.}
+	\end{col}\hfill
+	\begin{col}
+		\centering
+		\begin{tikzpicture}[x=1.30cm,y=1.30cm,font=\scriptsize]
+			\path[use as bounding box] (-2.65,-1.9) rectangle (2.8,2.1);
+			\node[font=\small\sffamily\bfseries] at (.1,1.88) {Keep PC1; project perpendicularly};
+			\draw[->,muted!40] (-2.4,0)--(2.4,0) node[below] {$x_1$};
+			\draw[->,muted!40] (0,-1.5)--(0,1.5) node[left] {$x_2$};
+			\draw[<->,ink,line width=.9pt] (-2.05,-1.23)--(2.05,1.23) node[above right] {PC1};
+			\draw[<->,lavender,line width=.75pt] (.50,-.83)--(-.50,.83) node[above left] {PC2};
+			\foreach \u/\v in {1.8/.18,1.8/-.18,-1.8/.18,-1.8/-.18,1.25/.35,1.25/-.35,-1.25/.35,-1.25/-.35,.7/.23,.7/-.23,-.7/.23,-.7/-.23,.1/.15,.1/-.15,-.1/.15,-.1/-.15}{
+				\pgfmathsetmacro{\px}{.857493*\u-.514496*\v}
+				\pgfmathsetmacro{\py}{.514496*\u+.857493*\v}
+				\fill[teal] (\px,\py) circle[radius=1.7pt];
+			}
+			\foreach \u/\v in {1.25/.35,-1.25/-.35,.7/-.23}{
+				\pgfmathsetmacro{\px}{.857493*\u-.514496*\v}
+				\pgfmathsetmacro{\py}{.514496*\u+.857493*\v}
+				\pgfmathsetmacro{\qx}{.857493*\u}
+				\pgfmathsetmacro{\qy}{.514496*\u}
+				\draw[coral,densely dashed] (\px,\py)--(\qx,\qy);
+			}
+			\node[below right,muted] at (0,0) {$\bar x$};
+		\end{tikzpicture}
+		\captiontext{Equal axis scales preserve geometry. PC1 follows the largest variance; the dashed segments show the information lost by projecting onto it.}
+	\end{col}\par
+
+\divider
+
+\begin{col}
+\minititle{\large Principal components regression}
+Fit PCA to training predictors, then regress $y$ on the first $q$ scores.
+\[\hat y=\hat\beta_0+z^\top\hat b.\]
+\assume{High-variance directions contain the signal.}
+\pros{Orthogonal scores avoid collinearity.}
+\cons{A small-variance direction can carry most of the predictive signal.}
+\tune{Validate $q$ using prediction loss.}
+\end{col}\hfill
+\begin{col}
+\minititle{\large Partial least squares}
+Use the outcome to choose directions. For centered data with one response, the first direction solves
+\[\max_{\|w\|=1}\operatorname{Cov}(Xw,y)^2.\]
+\assume{Useful predictive structure is low dimensional.}
+\pros{May recover relevant directions earlier than PCR.}
+\cons{Supervised component selection can overfit.}
+\tune{Scale predictors and tune component count inside CV.}
+\end{col}\par
+
+\divider
+
+\begin{col}
+\minititle{Kernel PCA}
+Replace the linear Gram matrix with similarities $K$. With $H=I-\mathbf1\mathbf1^\top/n$, diagonalize $HKH$. If $u_j$ is a unit eigenvector with positive eigenvalue $\lambda_j$, training scores are $\sqrt{\lambda_j}u_j$. Center new similarities with training statistics.
+\minititle{Independent component analysis}
+Whiten the data and seek statistically independent sources. Standard linear ICA assumes independent sources with at most one Gaussian source. Signs, scales and order remain ambiguous.
+\end{col}\hfill
+\begin{col}
+\minititle{Factor analysis}
+In $x=As+\epsilon$, unit-covariance factors and independent feature-specific noise give $\operatorname{Cov}(x)=AA^\top+\Psi$. An orthogonal rotation of the loadings leaves that covariance unchanged.
+\minititle{MDS, Isomap, t-SNE and UMAP}
+MDS represents pairwise dissimilarities through distances. Isomap uses shortest paths on a neighborhood graph. For t-SNE and UMAP, check local neighborhoods across seeds and settings. Apparent gaps, island sizes and global distances can be misleading.
+\end{col}\par
+
+\begin{note}
+\textbf{Selection example.} If PC1 explains $95\%$ of input variance but $y$ depends only on PC2, one-component PCR can miss the signal. Compare validation error for one and two components before discarding PC2.
+\end{note}
+
+\newpage
+
+% Page 12
+\pagehead{12 \quad LECTURES 1--6   /   QUICK REFERENCE}{Choosing a method}
+{Start with the task and the structure you expect. Use the final column to plan validation.}
+
+{\fontsize{9}{11}\selectfont\renewcommand{\arraystretch}{1.25}
+		\hyphenpenalty=10000
+		\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{31mm}>{\raggedright\arraybackslash}p{12mm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{31mm}>{\raggedright\arraybackslash}p{35mm}@{}}
+			\toprule
+			\textbf{Method} & \textbf{Task} & \textbf{Main structure / assumption} & \textbf{Feature scaling} & \textbf{Main controls}\\
+			\midrule
+
+Linear regression & R & Linear mean & Optional & Terms, interactions\\
+Poisson GLM & R & Log mean for counts & Optional & Offset, dispersion\\
+Ridge / lasso & R & Shrinkage / sparsity & Usually important & Penalty strength\\
+Elastic net & R & Correlated feature groups & Usually important & Strength, L1 share\\
+Polynomial fit & R & Global curve & Helps conditioning & Degree\\
+Smoothing spline & R & Smooth response & Affects penalty & Curvature penalty\\
+LOESS & R & Local polynomial & For distances & Span, degree\\
+GAM & C / R & Additive effects on link scale & Basis dependent & Family, smoothness\\
+
+Logistic regression & C & Linear log-odds & Usually for penalties & Penalty, strength, threshold\\
+			Naive Bayes & C & Conditional independence & Depends on likelihood & Variant, smoothing\\
+			LDA & C & Gaussian; common covariance & Context dependent* & Shrinkage, priors\\
+			QDA & C & Gaussian; class covariances & Context dependent* & Covariance regularization\\
+			$k$-nearest neighbours & C / R & Nearby points have similar targets & Usually important & $k$, metric, weights\\
+			SVM & C / R & Margin and chosen kernel & Usually important & $C$, kernel, $\gamma$\\
+			Decision tree & C / R & Recursive feature splits & Usually unnecessary & Depth, leaf size, pruning\\
+			Bagging & C / R & Aggregate bootstrap models & Depends on base model & Base model, count, samples\\
+			Random forest & C / R & Bagged trees; feature sampling & Usually unnecessary & Trees, split features, depth\\
+			XGBoost (trees) & C / R & Sequential, regularized tree sum & Usually unnecessary & Rate, trees, depth, penalties\\
+
+Gradient boosting & C / R & Correct earlier predictions & Optional for trees & Rate, rounds, depth\\
+BART & R & Sum of weak Bayesian trees & Check priors & Priors, tree count\\
+$k$-means & CL & Squared Euclidean distance & Usually important & $K$, restarts\\
+Spectral clustering & CL & Graph connectivity & Affects graph & Neighbors, $K$\\
+
+$k$-medoids & CL & Distances to observed exemplars & Depends on distance & $K$, metric, solver\\
+			Gaussian mixture & CL / D & Mixture of Gaussian components & Context dependent* & $K$, covariance structure\\
+			Hierarchical clustering & CL & Distance plus linkage rule & Depends on distance & Metric, linkage, cut\\
+			PCA & DR & Orthogonal variance directions & Centre; scaling is a choice & Components $q$\\
+
+PCR / PLS & R & Linear score regression & Usually important & Components\\
+Kernel PCA & DR & Nonlinear similarities & Kernel dependent & Kernel, dimension\\
+ICA & DR & Independent sources & Whiten & Components\\
+
+\bottomrule
+		\end{tabularx}\par
+	}
+	\captiontext{C: classification; R: regression; CL: clustering; D: density estimation; DR: dimensionality reduction.
+		*Unregularized full-covariance LDA/QDA and ideal full-covariance GMMs are equivariant to invertible linear
+		rescaling. Covariance constraints, regularization and numerical fitting can change the practical picture.}
+	\vspace{2mm}
+	\minititle{Sources and further reading}
+	\captiontext{Course summaries MFMLAI 1--6 are the main sources. The links below give additional implementation details.
+		Read the method entries for pros and cons; the table is a recall aid.}
+	\vspace{1mm}
+	{\fontsize{7.7}{9.5}\selectfont
+		\begin{minipage}[t]{.325\textwidth}
+			\refentry{1}{scikit-learn: Logistic regression}{https://scikit-learn.org/stable/modules/linear_model.html\#logistic-regression}
+			\refentry{2}{scikit-learn: Naive Bayes}{https://scikit-learn.org/stable/modules/naive_bayes.html}
+			\refentry{3}{scikit-learn: LDA and QDA}{https://scikit-learn.org/stable/modules/lda_qda.html}
+			\refentry{4}{scikit-learn: Nearest neighbors}{https://scikit-learn.org/stable/modules/neighbors.html}
+			\refentry{5}{scikit-learn: Support vector machines}{https://scikit-learn.org/stable/modules/svm.html}
+			\refentry{6}{scikit-learn: Decision trees}{https://scikit-learn.org/stable/modules/tree.html}
+		\end{minipage}\hfill
+		\begin{minipage}[t]{.325\textwidth}
+			\refentry{7}{scikit-learn: Bagging / ensembles}{https://scikit-learn.org/stable/modules/ensemble.html}
+			\refentry{8}{scikit-learn: RandomForestClassifier}{https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.RandomForestClassifier.html}
+			\refentry{9}{XGBoost: Introduction to boosted trees}{https://xgboost.readthedocs.io/en/stable/tutorials/model.html}
+			\refentry{10}{XGBoost: Parameters}{https://xgboost.readthedocs.io/en/stable/parameter.html}
+			\refentry{11}{scikit-learn: Clustering}{https://scikit-learn.org/stable/modules/clustering.html}
+		\end{minipage}\hfill
+		\begin{minipage}[t]{.325\textwidth}
+			\refentry{12}{scikit-learn-extra: $k$-medoids}{https://scikit-learn-extra.readthedocs.io/en/stable/modules/cluster.html}
+			\refentry{13}{scikit-learn: Gaussian mixtures}{https://scikit-learn.org/stable/modules/mixture.html}
+			\refentry{14}{SciPy: Hierarchical linkage}{https://docs.scipy.org/doc/scipy/reference/generated/scipy.cluster.hierarchy.linkage.html}
+			\refentry{15}{scikit-learn: Common pitfalls}{https://scikit-learn.org/stable/common_pitfalls.html}
+			\refentry{16}{scikit-learn: PCA}{https://scikit-learn.org/stable/modules/decomposition.html\#pca}
+		\end{minipage}
+	}
+
+\label{lastsheet}
+\end{document}
